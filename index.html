@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>数量拾い出し表</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+/* 構成: ホーム=工事の一覧 / 工事の中=6つのタブ。コンクリート・型枠・鉄筋は全画面で同じ色 */
+:root{
+  --bg:#f2f3f3; --surface:#fff; --sunk:#f7f8f8; --ink:#1d2327; --muted:#5a656c; --line:#d5dadc;
+  --accent:#8f3d1f; --on-accent:#fff; --soft:#f6e9e3;
+  --con:#3f6079; --form:#8a5f10; --bar:#a3431f; --ng:#bb2525; --ok:#1c7548; --warn:#945c00;
+  --font:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14181a; --surface:#1d2326; --sunk:#181d20; --ink:#e5e9eb; --muted:#9da8ae; --line:#333c41;
+  --accent:#e58a65; --on-accent:#23100a; --soft:#3a261e;
+  --con:#8fb6d3; --form:#dcae55; --bar:#ee9370; --ng:#ff7b7b; --ok:#5ccb93; --warn:#e8b04e; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+header.top{position:sticky;top:0;z-index:6;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar1{display:flex;align-items:center;gap:8px 12px;padding-block:10px;flex-wrap:wrap}
+.bar1 h1{font-size:1.1rem;margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;background:none;padding:8px 14px;white-space:nowrap;color:var(--muted);font-weight:700}
+.tabs button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+main{padding-block:18px 110px}
+h2{font-size:1.12rem;margin:0} h3{font-size:1rem;margin:0}
+p{margin:0} .muted{color:var(--muted)} .small{font-size:.85rem}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 13px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)} .btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.btn.sm{padding:2px 9px;font-size:.85rem} .btn.ng{color:var(--ng)}
+.row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.stack{display:grid;gap:16px;min-width:0} .stack>*{min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.panel>.ph{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.panel>.ph h3{margin-right:auto} .panel>.pb{padding:14px}
+.banner{border:1px solid var(--warn);border-radius:8px;padding:9px 13px;background:var(--surface);font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 16px}
+label.f{display:grid;gap:3px;font-size:.85rem;color:var(--muted);align-content:start}
+label.f>input,label.f>select,label.f>textarea{color:var(--ink);font-size:1rem}
+input,select,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-width:0}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);margin:0}
+input.bad{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 10%,var(--surface))}
+.projs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.proj{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:grid}
+.proj>.open{border:0;background:none;text-align:left;padding:14px;display:grid;gap:6px;border-radius:8px 8px 0 0}
+.proj:hover{border-color:var(--accent)} .proj b{font-size:1.05rem;overflow-wrap:anywhere}
+.proj>.row{padding:0 14px 12px}
+.tw{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:.78rem;color:var(--muted);font-weight:700;white-space:nowrap;background:var(--sunk)}
+td.n,th.n{text-align:right;white-space:nowrap}
+tbody tr:last-child>td{border-bottom:0}
+tfoot td{font-weight:700;border-top:2px solid var(--line)}
+td input[type=text]{width:124px;text-align:right} td input.t{width:110px;text-align:left} td input.w{width:200px;text-align:left}
+td input.ex{width:min(420px,60vw);text-align:left} td input.c{width:52px}
+.pair{display:flex;gap:3px;align-items:center;white-space:nowrap} .pair input[type=text]{width:52px}
+.k-con{color:var(--con);font-weight:700} .k-form{color:var(--form);font-weight:700} .k-bar{color:var(--bar);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 12px;font-weight:700}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip small{font-weight:400;opacity:.85}
+.add{border-style:dashed}
+tr.det>td{background:var(--sunk);padding:12px 14px}
+.lines td{font-size:.86rem;white-space:nowrap} .lines .e{white-space:normal;overflow-wrap:anywhere;min-width:260px} .lines td.small{white-space:normal;min-width:120px}
+.neg{color:var(--ng)} .okk{color:var(--ok)} .wrn{color:var(--warn)}
+.tot{position:fixed;inset:auto 0 0;z-index:5;background:var(--surface);border-top:2px solid var(--accent);padding-bottom:env(safe-area-inset-bottom)}
+.tot .wrap{display:flex;flex-wrap:wrap;gap:4px 26px;padding-block:8px;align-items:baseline}
+.tot b{font-size:1.15rem}
+ul.iss{margin:0;padding-left:1.3em;display:grid;gap:5px}
+.toast{position:fixed;left:50%;translate:-50% 0;bottom:76px;z-index:20;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;max-width:calc(100% - 32px)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:18px;width:min(480px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{display:grid;gap:14px}
+#paper{display:none}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  :root{--ink:#000;--muted:#333;--line:#999;--surface:#fff;--sunk:#fff;--con:#000;--form:#000;--bar:#000;--ng:#000;color-scheme:light}
+  body{background:#fff;font-size:9pt} body>*:not(#paper){display:none!important}
+  #paper{display:block} #paper h2{margin:4mm 0 2mm;font-size:12pt;break-after:avoid} #paper table{font-size:8pt} #paper th,#paper td{border:1px solid #999;padding:2px 4px}
+  thead{display:table-header-group} tr{break-inside:avoid} #paper .lines td{font-size:7pt;line-height:1.35;padding:1px 3px} #paper .lines .e{min-width:50mm} #paper .lines td.small{min-width:0}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="bar1" id="bar"></div><div class="tabs" id="tabs" role="tablist" hidden></div></div></header>
+<main class="wrap"><div id="view" class="stack"></div></main>
+<div class="tot" id="tot" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="paper"></div>
+<datalist id="dl-free"><option>パラペット立ち上がり<option>設備基礎<option>キュービクル基礎<option>外構擁壁<option>建具下 雑コンクリート<option>土間 増し打ち<option>スラブ段差 小壁<option>梁 増し打ち<option>開口補強筋<option>ピット内 隔壁<option>人通口 補強筋<option>差し筋・段取り筋</datalist>
+<script>
+'use strict';
+/* ========== 1. 定数 ========== */
+// 異形棒鋼の単位質量 kg/m（JIS G 3112）
+const W={D10:.56,D13:.995,D16:1.56,D19:2.25,D22:3.04,D25:3.98,D29:5.04,D32:6.23,D35:7.51,D38:8.95,D41:10.5};
+const DIAS=['D10','D10・D13','D13','D13・D16',...Object.keys(W).slice(2)];
+const CAT={con:['コンクリート','m³'],lean:['捨てコンクリート','m³'],grav:['砕石地業','m³'],form:['型枠','㎡'],bar:['鉄筋','kg'],joint:['圧接継手','か所']};
+const FORMS=['普通型枠','打放し型枠','曲面・斜め型枠','基礎型枠'];
+const mm=(k,l)=>({k,l,y:'mm'}),nd=(k,l)=>({k,l,y:'nd'}),dp=(k,l)=>({k,l,y:'dp'}),ct=(k,l)=>({k,l,y:'ct'}),se=(k,l,o)=>({k,l,y:'se',o});
+const LG=[mm('lean','捨てコン厚'),mm('grav','砕石厚')];
+const BEAM=[mm('b','幅 b'),mm('D','せい D'),nd('top','上端筋'),nd('bot','下端筋'),dp('st','あばら筋'),ct('sub','中子 本/組'),nd('web','腹筋'),dp('tie','幅止筋')];
+const SLAB=[mm('t','厚さ'),dp('xt','X方向 上端筋'),dp('xb','X方向 下端筋'),dp('yt','Y方向 上端筋'),dp('yb','Y方向 下端筋')];
+const BEAMT=[mm('L','内法長さ'),mm('tl','スラブ厚 左'),mm('tr','スラブ厚 右')];
+// m=部材台帳の列, t=拾い出しの列, d=控除の種類（open=開口 / joint=接続面）
+const K={
+ foot:{n:'基礎（フーチング）',c:'F',m:[mm('A','X寸法'),mm('B','Y寸法'),mm('h','高さ'),nd('xb','X方向筋'),nd('yb','Y方向筋'),...LG],t:[],req:['A','B','h']},
+ fg:{n:'基礎梁',c:'FG',m:[...BEAM,...LG],t:BEAMT,req:['b','D'],d:'joint'},
+ mat:{n:'耐圧盤・土間',c:'FS',m:[...SLAB,...LG],t:[mm('X','X長さ'),mm('Y','Y長さ'),mm('edge','側面型枠 長さ')],req:['t'],d:'open'},
+ col:{n:'柱',c:'C',m:[mm('B','幅 X'),mm('D','幅 Y'),nd('main','主筋'),dp('hoop','帯筋'),ct('sx','副帯筋 X本'),ct('sy','副帯筋 Y本')],t:[mm('H','階高')],req:['B','D'],d:'joint'},
+ gir:{n:'大梁',c:'G',m:BEAM,t:BEAMT,req:['b','D'],d:'joint'},
+ bm:{n:'小梁',c:'B',m:BEAM,t:BEAMT,req:['b','D'],d:'joint'},
+ slab:{n:'スラブ',c:'S',m:SLAB,t:[mm('X','X長さ'),mm('Y','Y長さ'),mm('edge','側面型枠 長さ')],req:['t'],d:'open'},
+ wall:{n:'壁',c:'W',m:[mm('t','厚さ'),dp('v','縦筋'),dp('hz','横筋'),se('ly','配筋',['ダブル','シングル']),se('f2','裏面の型枠',['表面と同じ','なし（片面）',...FORMS])],t:[mm('X','内法長さ'),mm('H','内法高さ')],req:['t'],d:'open'},
+ stair:{n:'階段',c:'ST',m:[mm('w','有効幅'),mm('t','斜めスラブ厚'),mm('T','踏面'),mm('R','蹴上げ')],t:[ct('steps','段数'),ct('sides','側面型枠 面数')],req:['w','t','T','R']},
+ free:{n:'雑・自由式（控除も可）',free:true}
+};
+const CHECK=['階段（斜めスラブ・段板）','パラペット・屋上の立ち上がり','設備基礎・キュービクル基礎・外構の擁壁','雑コンクリート（建具下・土間の増し打ち・均し）','スラブ段差部の小壁・梁の増し打ち','開口補強筋（壁・スラブの開口まわり）','耐圧盤下の捨てコン・砕石地業','ピット内の隔壁・人通口まわりの補強'];
+const PREP=['意匠図と構造図の版がそろっている','伏図','軸組図','部材リスト','配筋標準図（定着・継手の倍数を工事設定へ反映）'];
+const TABS=[['set','工事設定'],['mem','部材台帳'],['take','拾い出し'],['book','拾い書'],['sum','集計・検算'],['chk','漏れチェック']];
+
+/* ========== 2. 式の計算（画面に出す式＝計算する式） ========== */
+const norm=s=>String(s??'').normalize('NFKC').replace(/[xX*✕✖]/g,'×').replace(/÷/g,'/').replace(/[−―ー‐–]/g,'-').replace(/[,\s]/g,'');
+const fmt=n=>String(parseFloat((+n).toFixed(5)));
+// 戻り値 v=値, x=Excelの数式。書けない式は null
+function ev(src){
+  const s=norm(src);let i=0;
+  const fail=()=>{throw 0};
+  const add=()=>{let a=mul();while(s[i]==='+'||s[i]==='-'){const o=s[i++],b=mul();a={v:o==='+'?a.v+b.v:a.v-b.v,x:a.x+o+b.x}}return a};
+  const mul=()=>{let a=una();while(s[i]==='×'||s[i]==='/'){const o=s[i++],b=una();a={v:o==='×'?a.v*b.v:a.v/b.v,x:a.x+(o==='×'?'*':'/')+b.x}}return a};
+  const una=()=>{if(s[i]==='-'){i++;const a=una();return{v:-a.v,x:'-'+a.x}}if(s[i]==='+'){i++;return una()}return pri()};
+  const par=()=>{if(s[i++]!=='(')fail();const a=add();if(s[i++]!==')')fail();return a};
+  const pri=()=>{
+    if(s.startsWith('切上',i)){i+=2;const a=par();return{v:Math.ceil(+a.v.toFixed(6)),x:`ROUNDUP(ROUND(${a.x},6),0)`}}
+    if(s[i]==='√'){i++;const a=par();return{v:Math.sqrt(a.v),x:`SQRT(${a.x})`}}
+    if(s[i]==='('){const a=par();return{v:a.v,x:`(${a.x})`}}
+    const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)fail();i+=m[0].length;return{v:+m[0],x:String(+m[0])};
+  };
+  try{const r=add();return i===s.length&&Number.isFinite(r.v)?r:null}catch{return null}
+}
+// 四捨五入（Excel の ROUND と同じく0から遠い側へ）
+const r2=v=>Math.sign(v)*Math.round(+(Math.abs(v)*100).toFixed(6))/100;
+// mm入力 → m の式。「6000-600」のような式も途中経過を残して変換
+function M(raw){
+  const s=norm(raw);if(!s)return null;const r=ev(s);if(!r||r.v<0)return{bad:true,v:NaN,s:'0'};
+  if(/^[\d.]+$/.test(s))return{v:r.v/1000,s:fmt(r.v/1000)};
+  return{v:r.v/1000,s:/^[\d.+\-()]+$/.test(s)?'('+s.replace(/\d+\.?\d*|\.\d+/g,x=>fmt(x/1000))+')':`((${s})/1000)`};
+}
+const N=raw=>{const s=norm(raw);if(!s)return null;const r=ev(s);return!r||r.v<0?{bad:true,v:NaN,s:'0'}:{v:r.v,s:/^[\d.]+$/.test(s)?fmt(r.v):`(${s})`}};
+
+/* ========== 3. 拾いのルール：1行の拾い → 計算式の行 ========== */
+function linesOf(p,t){
+  const out=[],err=[],S=p.set,k=K[t.kind];
+  const put=(cat,spec,name,ex,note='')=>{const r=ev(ex);if(!r){err.push(`${name}: 式を計算できません`);return}out.push({cat,spec,name,ex,x:r.x,q:r2(r.v),note})};
+  const skip=(cat,spec,name,ex,note)=>out.push({cat,spec,name,ex,x:'0',q:0,note});
+  if(k.free){
+    if(!norm(t.ex))err.push('計算式が未入力');
+    else if(!ev(t.ex))err.push('計算式を計算できません');
+    else if(t.cat==='bar')put('bar',W[t.spec]?t.spec:'D10',t.nm||'（名称なし）',`(${norm(t.ex)})×${W[t.spec]||W.D10}`,'式は延べ長さ(m)');
+    else put(t.cat,t.spec||(t.cat==='form'?FORMS[0]:t.cat==='con'?S.fc:CAT[t.cat][0]),t.nm||'（名称なし）',norm(t.ex));
+    return{lines:out,err};
+  }
+  const m=p.mem.find(a=>a.id===t.mid);if(!m)return{lines:out,err:['部材台帳に符号がありません']};
+  const g={};
+  for(const f of k.m)if(f.y==='mm'||f.y==='ct'){const v=(f.y==='mm'?M:N)(m[f.k]);if(v?.bad)err.push(`台帳「${f.l}」を計算できません`);g[f.k]=v&&!v.bad&&v.v>0?v:null}
+  for(const f of k.t){const v=(f.y==='mm'?M:N)(t[f.k]);if(v?.bad)err.push(`「${f.l}」を計算できません`);g['_'+f.k]=v&&!v.bad&&v.v>0?v:null}
+  const need=[...k.req.map(a=>[g[a],'台帳「'+k.m.find(f=>f.k===a).l+'」']),...k.t.filter(f=>!['tl','tr','edge','sides'].includes(f.k)).map(f=>[g['_'+f.k],`「${f.l}」`])];
+  for(const[v,l]of need)if(!v&&!err.some(e=>e.startsWith(l)))err.push(l+'が未入力');
+  const cn=N(t.cnt);if(!cn||cn.bad||!(cn.v>0))err.push('「箇所数」が未入力');
+  if(err.length)return{lines:out,err};
+  const c=cn.s,fc=m.fc||S.fc,ft=m.ft||(t.kind==='foot'||t.kind==='fg'||t.kind==='mat'?FORMS[3]:FORMS[0]);
+  const anc=+S.anc||0,lap=+S.lap||0,hook=+S.hook||0,gas=+S.gas||999,dOf=d=>+d.slice(1);
+  const ends=t.ends===''||t.ends==null?null:+t.ends, jIn=t.jo===''||t.jo==null?null:+t.jo;
+  const mix=dia=>{const a=dia.split('・');return a.map(d=>[d,a.length>1?'×0.5':''])};
+  // 本数×径。len=基本長さの式, e=定着端数, ak=定着倍数, j=継手か所/本
+  const bar=(name,dia,len,num,{e=0,ak=anc,j=0,hk=0}={})=>{
+    if(!dia)return;
+    for(const[d,h]of mix(dia)){
+      const q=[len],nt=[];if(e&&ak){q.push(`${fmt(ak*dOf(d)/1000)}×${e}`);nt.push(`定着${ak}d×${e}`)}
+      if(j){if(dOf(d)>=gas){put('joint',d,name,`${fmt(j)}×${num}${h}×${c}`);nt.push(`圧接${fmt(j)}か所/本`)}else if(lap){q.push(`${fmt(lap*dOf(d)/1000)}×${fmt(j)}`);nt.push(`重ね継手${lap}d×${fmt(j)}`)}}
+      if(hk){q.push(fmt(hk*dOf(d)/1000));nt.push(`フック${hk}d`)}
+      put('bar',d,name,`${q.length>1?`(${q.join('+')})`:q[0]}×${num}${h}×${c}×${W[d]}`,nt.join('・'));
+    }
+  };
+  const ok=a=>a&&a.dia&&N(a.n)?.v>0, okp=a=>a&&a.dia&&M(a.p)?.v>0;
+  const div=(L,a)=>`(切上(${L.s}/${M(a.p).s})+1)`;
+  const every=(v,dia)=>Math.max(0,Math.ceil(+(v/(dOf(dia.split('・').pop())<=13?6:7)).toFixed(6))-1);
+  // 控除（開口・接続面）
+  const ded=(t.ded||[]).map((o,i)=>{const w=M(o.w),h=M(o.h),n=N(o.n);if(!norm(o.w)&&!norm(o.h))return null;if(!(w?.v>0&&h?.v>0&&n?.v>0)){err.push(`控除${i+1}の寸法・数が未入力`);return null}
+    const lim=+(k.d==='open'?S.minOpen:S.minJoint)||0;return{w,h,n,nm:o.nm||(k.d==='open'?'開口':'接続面'),on:w.v*h.v>lim+1e-9,lim}}).filter(Boolean);
+  const sub=(cat,spec,o,tail)=>{const e=`-${o.w.s}×${o.h.s}${tail}×${o.n.s}×${c}`;o.on?put(cat,spec,`控除 ${o.nm}`,e):skip(cat,spec,`控除 ${o.nm}`,e,`1か所${o.lim}㎡以下のため控除しない`)};
+  const base=(a,b)=>{if(g.lean)put('lean',S.leanSpec||'捨てコン','捨てコンクリート',`${a}×${b}×${g.lean.s}×${c}`);if(g.grav)put('grav','砕石','砕石地業',`${a}×${b}×${g.grav.s}×${c}`)};
+  const wide=v=>+S.off>0?`(${v.s}+${fmt(S.off/1000)}×2)`:v.s;
+
+  if(t.kind==='foot'){
+    put('con',fc,'基礎',`${g.A.s}×${g.B.s}×${g.h.s}×${c}`);put('form',ft,'側面',`(${g.A.s}+${g.B.s})×2×${g.h.s}×${c}`);
+    if(ok(m.xb))bar('X方向筋',m.xb.dia,g.A.s,N(m.xb.n).s);if(ok(m.yb))bar('Y方向筋',m.yb.dia,g.B.s,N(m.yb.n).s);
+    base(wide(g.A),wide(g.B));
+  }else if(t.kind==='col'){
+    put('con',fc,'柱',`${g.B.s}×${g.D.s}×${g._H.s}×${c}`);put('form',ft,'4面',`(${g.B.s}+${g.D.s})×2×${g._H.s}×${c}`);
+    ded.forEach(o=>sub('form',ft,o,''));
+    if(ok(m.main))bar('主筋',m.main.dia,g._H.s,N(m.main.n).s,{e:ends??0,j:jIn??1});
+    if(okp(m.hoop)){const n=div(g._H,m.hoop);bar('帯筋',m.hoop.dia,`(${g.B.s}+${g.D.s})×2`,n,{hk:hook});
+      if(g.sx)bar('副帯筋 X',m.hoop.dia,g.B.s,`${g.sx.s}×${n}`,{hk:hook});if(g.sy)bar('副帯筋 Y',m.hoop.dia,g.D.s,`${g.sy.s}×${n}`,{hk:hook})}
+  }else if(['fg','gir','bm'].includes(t.kind)){
+    const L=g._L,tl=g._tl,tr=g._tr,tm=Math.max(tl?.v||0,tr?.v||0);
+    if(tm>=g.D.v)return{lines:[],err:['スラブ厚が梁せい以上です']};
+    const cut=v=>v?`(${g.D.s}-${v.s})`:g.D.s;
+    put('con',fc,'梁',`${g.b.s}×${S.rule==='B'&&tm?`(${g.D.s}-${fmt(tm)})`:g.D.s}×${L.s}×${c}`,S.rule==='B'&&tm?'スラブ重なりを控除':'');
+    put('form',ft,'両側面',`(${cut(tl)}+${cut(tr)})×${L.s}×${c}`);if(t.kind!=='fg')put('form',ft,'底面',`${g.b.s}×${L.s}×${c}`);
+    ded.forEach(o=>sub('form',ft,o,''));
+    const ps=M(t.pass),len=ps?.v>0?`${L.s}+${ps.s}`:L.s,tv=L.v+(ps?.v>0?ps.v:0);if(ps?.bad)err.push('「柱内の通し長さ」を計算できません');
+    const j=jIn??(tv<5?.5:tv<10?1:2),o={e:ends??2,j};
+    const ln=ps?.v>0?`(${len})`:len;
+    if(ok(m.top))bar('上端筋',m.top.dia,ln,N(m.top.n).s,o);if(ok(m.bot))bar('下端筋',m.bot.dia,ln,N(m.bot.n).s,o);
+    if(okp(m.st)){const n=div(L,m.st);bar('あばら筋',m.st.dia,`(${g.b.s}+${g.D.s})×2`,n,{hk:hook});if(g.sub)bar('中子',m.st.dia,g.D.s,`${g.sub.s}×${n}`,{hk:hook})}
+    if(ok(m.web))bar('腹筋',m.web.dia,L.s,N(m.web.n).s);
+    if(okp(m.tie))bar('幅止筋',m.tie.dia,g.b.s,`${ok(m.web)?fmt(Math.ceil(N(m.web.n).v/2)):1}×${div(L,m.tie)}`);
+    base(wide(g.b),L.s);
+  }else if(t.kind==='slab'||t.kind==='mat'){
+    const X=g._X,Y=g._Y;put('con',fc,'スラブ',`${X.s}×${Y.s}×${g.t.s}×${c}`);
+    if(t.kind==='slab')put('form',ft,'底面',`${X.s}×${Y.s}×${c}`);
+    if(g._edge)put('form',ft,'側面',`${g._edge.s}×${g.t.s}×${c}`);
+    const hit=[];ded.forEach(o=>{sub('con',fc,o,`×${g.t.s}`);if(t.kind==='slab')sub('form',ft,o,'');if(o.on)hit.push(o)});
+    const dir=(a,name,L,R,low,ow,oh)=>{if(!okp(a))return;bar(name,a.dia,L.s,div(R,a),{e:ends??2,ak:low?+S.ancLow||0:anc,j:jIn??every(L.v,a.dia)});
+      hit.forEach(o=>mix(a.dia).forEach(([d,h])=>put('bar',d,`控除 ${o.nm} ${name}`,`-${o[ow].s}×${o[oh].s}/${M(a.p).s}${h}×${o.n.s}×${c}×${W[d]}`)))};
+    dir(m.xt,'X方向 上端筋',X,Y,0,'w','h');dir(m.xb,'X方向 下端筋',X,Y,1,'w','h');dir(m.yt,'Y方向 上端筋',Y,X,0,'h','w');dir(m.yb,'Y方向 下端筋',Y,X,1,'h','w');
+    if(t.kind==='mat')base(X.s,Y.s);
+  }else if(t.kind==='wall'){
+    const X=g._X,H=g._H,f2=m.f2||'表面と同じ',ly=m.ly==='シングル'?1:2,sides=[[ft,'表面']];
+    if(!f2.startsWith('なし'))sides.push([f2==='表面と同じ'?ft:f2,'裏面']);
+    put('con',fc,'壁',`${X.s}×${H.s}×${g.t.s}×${c}`);sides.forEach(([s,n])=>put('form',s,n,`${X.s}×${H.s}×${c}`));
+    const hit=[];ded.forEach(o=>{sub('con',fc,o,`×${g.t.s}`);sides.forEach(([s])=>sub('form',s,o,''));if(o.on)hit.push(o)});
+    const dir=(a,name,L,R,j,ow,oh)=>{if(!okp(a))return;bar(name,a.dia,L.s,`${div(R,a)}×${ly}`,{e:ends??2,j});
+      hit.forEach(o=>mix(a.dia).forEach(([d,h])=>put('bar',d,`控除 ${o.nm} ${name}`,`-${o[ow].s}×${o[oh].s}/${M(a.p).s}${h}×${ly}×${o.n.s}×${c}×${W[d]}`)))};
+    dir(m.v,'縦筋',H,X,jIn??((ends??2)<2?1:0),'h','w');dir(m.hz,'横筋',X,H,m.hz?.dia?every(X.v,m.hz.dia):0,'w','h');
+  }else if(t.kind==='stair'){
+    const n=g._steps.s,sl=`√((${g.T.s}×${n})×(${g.T.s}×${n})+(${g.R.s}×${n})×(${g.R.s}×${n}))`;
+    put('con',fc,'斜めスラブ',`${sl}×${g.t.s}×${g.w.s}×${c}`);put('con',fc,'段',`${g.T.s}×${g.R.s}/2×${n}×${g.w.s}×${c}`);
+    put('form',ft,'段裏',`${sl}×${g.w.s}×${c}`);put('form',ft,'蹴上げ面',`${g.R.s}×${g.w.s}×${n}×${c}`);
+    if(g._sides)put('form',ft,'側面',`(${sl}×${g.t.s}+${g.T.s}×${g.R.s}/2×${n})×${g._sides.s}×${c}`);
+  }
+  (t.ext||[]).forEach((b,i)=>{if(!norm(b.len)&&!norm(b.n))return;const l=M(b.len),n=N(b.n);if(!(l?.v>0&&n?.v>0&&b.dia)){err.push(`追加鉄筋${i+1}の径・長さ・本数が未入力`);return}
+    mix(b.dia).forEach(([d,h])=>put('bar',d,b.nm||'追加鉄筋',`${l.s}×${n.s}${h}×${c}×${W[d]}`))});
+  return{lines:out,err};
+}
+function calc(p){
+  const rows=p.take.map(t=>({t,m:p.mem.find(m=>m.id===t.mid),...linesOf(p,t)}));
+  const ki=Object.keys(K);
+  rows.sort((a,b)=>p.floors.indexOf(a.t.fl)-p.floors.indexOf(b.t.fl)||ki.indexOf(a.t.kind)-ki.indexOf(b.t.kind));
+  return rows;
+}
+const qsum=(rows,cat,fl)=>rows.reduce((s,r)=>fl!=null&&r.t.fl!==fl?s:s+r.lines.reduce((a,l)=>l.cat===cat?a+l.q:a,0),0);
+const sig=r=>{let h=5381;for(const ch of r.lines.map(l=>l.cat+l.spec+l.ex).join('|'))h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)};
+const ckState=r=>!r.t.ck?0:r.t.ck===sig(r)?2:1; // 0=未検算 1=検算後に変更 2=検算済
+const title=r=>r.t.kind==='free'?(r.t.nm||'雑'):(r.m?.code||'?');
+const lossOf=(p,cat)=>+(cat==='con'||cat==='lean'?p.set.lossCon:cat==='form'?p.set.lossForm:cat==='bar'?p.set.lossBar:0)||0;
+function summary(p,rows){
+  const map=new Map();
+  for(const r of rows)for(const l of r.lines){const k=l.cat+'|'+l.spec;if(!map.has(k))map.set(k,{cat:l.cat,spec:l.spec,fl:{},q:0});const o=map.get(k);o.fl[r.t.fl]=(o.fl[r.t.fl]||0)+l.q;o.q+=l.q}
+  const ci=Object.keys(CAT);return[...map.values()].sort((a,b)=>ci.indexOf(a.cat)-ci.indexOf(b.cat)||a.spec.localeCompare(b.spec,'ja',{numeric:true}));
+}
+function issues(p,rows){
+  const a=[],at=r=>`${r.t.fl} ${K[r.t.kind].n} ${title(r)}${r.t.pos?`（${r.t.pos}）`:''}`;
+  for(const r of rows){if(r.err.length)a.push([`${at(r)}: ${r.err.join('、')}`,r.t]);else if(ckState(r)===1)a.push([`${at(r)}: 検算済みにした後で数量が変わりました。再確認してください`,r.t]);
+    for(const f of K[r.t.kind].t||[])if(f.y==='mm'&&['L','X','Y','H'].includes(f.k)){const v=M(r.t[f.k]);if(v&&v.v>0&&v.v<.1)a.push([`${at(r)}: 「${f.l}」が${fmt(v.v*1000)}mmです。mで入力していませんか`,r.t])}}
+  const seen=new Map();for(const r of rows){if(r.err.length)continue;const k=[r.t.fl,r.t.kind,r.t.mid||r.t.nm,r.t.pos||'',sig(r)].join('|');if(seen.has(k))a.push([`${at(r)}: 同じ内容の行が2つあります。二重拾いではないか確認してください`,r.t]);seen.set(k,1)}
+  for(const m of p.mem){if(!p.take.some(t=>t.mid===m.id))a.push([`台帳の ${K[m.kind].n} ${m.code||'（符号なし）'} がどの階でも拾われていません`]);
+    const bars=K[m.kind].m.filter(f=>f.y==='nd'||f.y==='dp');if(bars.length&&!bars.some(f=>m[f.k]?.dia))a.push([`台帳の ${K[m.kind].n} ${m.code} に配筋が入っていません`]);
+    for(const f of bars){const b=m[f.k];if(b&&!!b.dia!==!!norm(b.n||b.p))a.push([`台帳の ${K[m.kind].n} ${m.code}「${f.l}」は径と${f.y==='nd'?'本数':'ピッチ'}の片方だけ入っています（鉄筋に計上されていません）`])}
+    if(['foot','mat','fg'].includes(m.kind)&&!norm(m.lean))a.push([`台帳の ${K[m.kind].n} ${m.code} に捨てコン厚が入っていません`])}
+  for(const f of p.floors)if(!p.take.some(t=>t.fl===f))a.push([`${f} の拾いが1行もありません`]);
+  const st=rows.find(r=>r.t.kind==='stair'&&!(r.t.ext||[]).length);if(st)a.push([`${at(st)}: 階段の鉄筋は自動計算しません。「詳細」の追加鉄筋で入れてください`,st.t]);
+  return a;
+}
+
+/* ========== 4. 保存（この端末のブラウザ。工事ごとに1キー） ========== */
+const PFX='suuryou-hiroi:p:',BKEY='suuryou-hiroi:bench';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const DEF={fc:'Fc24',leanSpec:'捨てコン Fc18',rule:'A',minOpen:.5,minJoint:1,lap:40,anc:35,ancLow:10,hook:0,gas:19,off:100,lossCon:0,lossForm:0,lossBar:4,tol:30};
+const newProj=name=>({v:1,id:uid(),name,area:'',by:'',verA:'',verS:'',memo:'',at:Date.now(),set:{...DEF},floors:['基礎','1F','2F','RF'],mem:[],take:[],prep:{},chk:{}});
+// 読込ファイルや古い保存データの形をそろえる
+function fix(o){
+  if(!o||typeof o!=='object'||!Array.isArray(o.mem)||!Array.isArray(o.take)||!Array.isArray(o.floors))return null;
+  const p={...newProj('名称未設定'),...o,set:{...DEF,...(o.set||{})}};p.id=String(p.id);p.name=String(p.name);p.floors=[...new Set(o.floors.map(String))];if(!p.floors.length)p.floors=['1F'];
+  p.mem=o.mem.filter(m=>m&&K[m.kind]&&!K[m.kind].free).map(m=>({...m,id:String(m.id)}));
+  p.take=o.take.filter(t=>t&&K[t.kind]&&p.floors.includes(t.fl)&&(t.kind!=='free'||CAT[t.cat])).map(t=>({...t,id:String(t.id),ded:(Array.isArray(t.ded)?t.ded:[]).map(d=>({...d,id:d.id||uid()})),ext:(Array.isArray(t.ext)?t.ext:[]).map(d=>({...d,id:d.id||uid()}))}));
+  p.prep=p.prep||{};p.chk=p.chk||{};return p;
+}
+const load=id=>{try{return fix(JSON.parse(localStorage.getItem(PFX+id)))}catch{return null}};
+const list=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PFX)){const p=load(k.slice(PFX.length));if(p)a.push(p)}}}catch{}return a.sort((x,y)=>y.at-x.at)};
+let saveT=0;
+function put(p){try{localStorage.setItem(PFX+p.id,JSON.stringify(p));return true}catch{toast('保存できませんでした。「工事データを保存」でファイルに残してください。',8000);return false}}
+function save(now){if(!P)return;P.at=Date.now();clearTimeout(saveT);saveT=0;if(now)put(P);else saveT=setTimeout(()=>{saveT=0;put(P)},300)}
+addEventListener('pagehide',()=>{if(saveT)save(1)});
+addEventListener('storage',e=>{if(P&&e.key===PFX+P.id&&e.newValue){const q=load(P.id);if(q){clearTimeout(saveT);saveT=0;P=q;hist=[];render();toast('別の画面で変更された内容を読み込みました')}}else if(!P)render()});
+
+/* ========== 5. 画面 ========== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q2=n=>n.toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qc=(cat,n)=>cat==='joint'?n.toLocaleString('ja-JP',{maximumFractionDigits:1}):q2(n);
+let P=null,tab='set',fl='',open=new Set(),hist=[],lastPath='',bookSort='order',toastT=0;
+function toast(s,ms=3500){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+const snap=()=>{hist.push(JSON.stringify(P));if(hist.length>60)hist.shift()};
+const mut=f=>{snap();lastPath='';f();save();render()};
+const inp=(path,val,cls='',extra='')=>`<input type="text" class="${cls}" data-p="${esc(path)}" value="${esc(val)}" ${extra}>`;
+const sel=(path,val,opts,extra='')=>`<select data-p="${esc(path)}" ${extra}>${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(v)}"${String(val??'')===String(v)?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
+const diaSel=(path,v,lab)=>sel(path,v,[['','―'],...DIAS],`aria-label="${esc(lab)} 径"`);
+function cell(pre,o,f){
+  const a=`aria-label="${esc(f.l)}"`,v=o[f.k];
+  if(f.y==='mm')return inp(`${pre}|${f.k}`,v,'',a+' data-num inputmode="text"');
+  if(f.y==='ct')return inp(`${pre}|${f.k}`,v,'c',a+' data-num inputmode="decimal"');
+  if(f.y==='se')return sel(`${pre}|${f.k}`,v||f.o[0],f.o,a);
+  if(f.y==='nd')return`<span class="pair">${inp(`${pre}|${f.k}|n`,v?.n,'',`aria-label="${esc(f.l)} 本数" data-num inputmode="decimal"`)}-${diaSel(`${pre}|${f.k}|dia`,v?.dia,f.l)}</span>`;
+  return`<span class="pair">${diaSel(`${pre}|${f.k}|dia`,v?.dia,f.l)}@${inp(`${pre}|${f.k}|p`,v?.p,'',`aria-label="${esc(f.l)} ピッチ" data-num inputmode="decimal"`)}</span>`;
+}
+const unit=f=>f.y==='mm'?' mm':f.y==='nd'?' 本-径':f.y==='dp'?' 径@mm':'';
+const hdr=fs=>fs.map(f=>`<th>${esc(f.l)}<span style="font-weight:400">${unit(f)}</span></th>`).join('');
+
+function render(){
+  const sx=scrollY;
+  $('#tabs').hidden=!P;$('#tot').hidden=!(P&&tab==='take');
+  if(!P){$('#bar').innerHTML=`<h1>数量拾い出し表</h1><button class="btn" data-a="import">工事データを読み込む</button>`;$('#view').innerHTML=vHome();return}
+  if(!P.floors.includes(fl))fl=P.floors[0];
+  $('#bar').innerHTML=`<button class="btn" data-a="home">← 工事一覧</button><h1>${esc(P.name)}</h1><button class="btn" data-a="undo" ${hist.length?'':'disabled'}>元に戻す</button><button class="btn" data-a="export">工事データを保存</button><button class="btn" data-a="print">印刷・PDF</button><button class="btn pri" data-a="xlsx">Excelで出力</button>`;
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
+  $('#view').innerHTML={set:vSet,mem:vMem,take:vTake,book:vBook,sum:vSum,chk:vChk}[tab]();
+  refresh();scrollTo(0,sx);
+}
+function vHome(){
+  const ps=list();
+  return`<form class="row" id="newp"><input type="text" id="pname" placeholder="工事名" aria-label="工事名" style="flex:1 1 240px;max-width:460px;padding:8px 10px" required><button class="btn pri">工事を追加</button><button type="button" class="btn" data-a="sample">記入例を開く</button></form>
+  ${ps.length?`<div class="projs">${ps.map(p=>{const r=calc(p),e=r.filter(x=>x.err.length).length;return`<div class="proj"><button class="open" data-a="open" data-v="${esc(p.id)}"><b>${esc(p.name)}</b>
+   <span class="row small"><span class="k-con">コンクリート ${q2(qsum(r,'con'))} m³</span><span class="k-form">型枠 ${q2(qsum(r,'form'))} ㎡</span><span class="k-bar">鉄筋 ${(qsum(r,'bar')/1000).toFixed(3)} t</span></span>
+   <span class="small muted">拾い ${p.take.length}行${e?`・<span class="neg">未完成 ${e}行</span>`:''}・更新 ${new Date(p.at).toLocaleString('ja-JP',{dateStyle:'short',timeStyle:'short'})}</span></button>
+   <div class="row"><button class="btn sm" data-a="dup" data-v="${esc(p.id)}">複製</button><button class="btn sm ng" data-a="delp" data-v="${esc(p.id)}">削除</button></div></div>`}).join('')}</div>`
+  :`<div class="panel"><div class="pb stack"><h2>躯体の数量を、式を残しながら拾います</h2><p>部材リストを台帳に入れ、階ごとに長さと箇所数を入れると、コンクリート・型枠・鉄筋の計算式と数量が行ごとにできます。</p><p>上の欄に工事名を入れて始めてください。「記入例を開く」で入力済みの例を見られます。</p></div></div>`}
+  <p class="small muted">データはこの端末のブラウザに保存されます。ほかの人に渡すときや控えを残すときは、工事を開いて「工事データを保存」でファイルにしてください。</p>`;
+}
+function vSet(){
+  const s=P.set,F=(l,h)=>`<label class="f">${l}${h}</label>`,n=(k,l)=>F(l,inp('set|'+k,s[k],'','data-num inputmode="decimal"'));
+  return`<div class="panel"><div class="ph"><h3>工事</h3></div><div class="pb grid">${F('工事名',inp('name',P.name))}${F('延床面積（㎡）',inp('area',P.area,'','data-num inputmode="decimal"'))}${F('拾い担当',inp('by',P.by))}${F('意匠図の版・日付',inp('verA',P.verA))}${F('構造図の版・日付',inp('verS',P.verS))}${F('メモ',inp('memo',P.memo))}</div></div>
+  <div class="panel"><div class="ph"><h3>階の区分</h3></div><div class="pb row">${P.floors.map((f,i)=>`<span class="pair"><input type="text" class="t" style="width:90px" value="${esc(f)}" data-floor="${i}" aria-label="階名">${i?`<button class="btn sm" data-a="flup" data-v="${i}" aria-label="${esc(f)}を前へ">←</button>`:''}<button class="btn sm ng" data-a="fldel" data-v="${i}" aria-label="${esc(f)}を削除" ${P.floors.length<2?'disabled':''}>×</button></span>`).join('')}<button class="btn add" data-a="fladd">＋ 階を追加</button></div></div>
+  <div class="panel"><div class="ph"><h3>取り合いと控除のルール（全部材に同じルールを使います）</h3></div><div class="pb grid">
+   ${F('梁とスラブの重なり',sel('set|rule',s.rule,[['A','梁はせい全部、スラブは梁の内法で拾う'],['B','スラブは梁の上まで、梁はスラブ下で拾う']]))}
+   ${n('minOpen','開口：この面積以下は控除しない（㎡/か所）')}${n('minJoint','型枠の接続面：この面積以下は控除しない（㎡/か所）')}${n('off','捨てコン・砕石の張り出し（mm・片側）')}
+   ${F('コンクリートの標準仕様',inp('set|fc',s.fc))}${F('捨てコンの仕様',inp('set|leanSpec',s.leanSpec))}</div><div class="pb small muted" style="padding-top:0">「梁とスラブの重なり」を途中で変えたときは、スラブのX・Y長さも新しいルールに合わせて入れ直してください。</div></div>
+  <div class="panel"><div class="ph"><h3>鉄筋の長さとロス</h3></div><div class="pb stack"><div class="banner">定着・継手の倍数は工事ごとに違います。初期値は仮の値なので、この工事の配筋標準図で確認して直してください。</div><div class="grid">
+   ${n('anc','定着長さ（径の倍数 d）')}${n('ancLow','スラブ下端筋の定着（d）')}${n('lap','重ね継手長さ（d）')}${n('hook','帯筋・あばら筋のフック加算（d・1本あたり）')}
+   ${F('圧接にする径',sel('set|gas',s.gas,[...Object.keys(W).map(d=>[d.slice(1),d+' 以上']),['999','使わない（すべて重ね継手）']]))}
+   ${n('lossBar','鉄筋のロス率（%）')}${n('lossCon','コンクリートのロス率（%）')}${n('lossForm','型枠のロス率（%）')}</div></div></div>`;
+}
+function vMem(){
+  const fcs=[...new Set([P.set.fc,...P.mem.map(m=>m.fc).filter(Boolean)])];
+  return`<p class="muted">構造図の部材リストを、符号ごとに図面どおり<b>mm</b>で入れます。ここを直すと、その符号を使う全部の行が計算し直されます。</p><datalist id="dl-fc">${fcs.map(f=>`<option>${esc(f)}`).join('')}</datalist>`+
+  Object.entries(K).filter(([,k])=>!k.free).map(([kd,k])=>{const ms=P.mem.filter(m=>m.kind===kd);return`<section class="panel"><div class="ph"><h3>${k.n}</h3><button class="btn sm add" data-a="madd" data-v="${kd}">＋ ${k.n}を追加</button></div>${ms.length?`<div class="tw"><table><thead><tr><th>符号</th>${hdr(k.m)}<th>コンクリート</th><th>型枠の種別</th><th>使用</th><th></th></tr></thead><tbody>${ms.map(m=>`<tr><td>${inp(`mem|${m.id}|code`,m.code,'c','aria-label="符号" style="width:70px;text-align:left;font-weight:700"')}</td>${k.m.map(f=>`<td>${cell('mem|'+m.id,m,f)}</td>`).join('')}<td>${inp(`mem|${m.id}|fc`,m.fc,'t',`placeholder="${esc(P.set.fc)}" list="dl-fc" aria-label="コンクリート仕様"`)}</td><td>${sel(`mem|${m.id}|ft`,m.ft||(['foot','fg','mat'].includes(kd)?FORMS[3]:FORMS[0]),FORMS,'aria-label="型枠の種別"')}</td><td class="n">${P.take.filter(t=>t.mid===m.id).length}行</td><td><span class="pair"><button class="btn sm" data-a="mdup" data-v="${esc(m.id)}">複製</button><button class="btn sm ng" data-a="mdel" data-v="${esc(m.id)}">削除</button></span></td></tr>`).join('')}</tbody></table></div>`:''}</section>`}).join('');
+}
+const lineTable=ls=>ls.length?`<div class="tw"><table class="lines"><thead><tr><th>区分</th><th>仕様</th><th>内訳</th><th>計算式（m）</th><th class="n">数量</th><th>備考</th></tr></thead><tbody>${ls.map(l=>`<tr><td class="k-${l.cat}">${CAT[l.cat][0]}</td><td>${esc(l.spec)}</td><td>${esc(l.name)}</td><td class="e">${esc(l.ex)}</td><td class="n ${l.q<0?'neg':''}">${qc(l.cat,l.q)} ${CAT[l.cat][1]}</td><td class="small muted">${esc(l.note)}</td></tr>`).join('')}</tbody></table></div>`:'';
+function vTake(){
+  const here=P.take.filter(t=>t.fl===fl);
+  return`<div class="row"><div class="chips">${P.floors.map(f=>`<button class="chip" data-a="fl" data-v="${esc(f)}" aria-pressed="${f===fl}">${esc(f)} <small>${P.take.filter(t=>t.fl===f).length}行</small></button>`).join('')}</div><button class="btn" data-a="flcopy" ${here.length?'':'disabled'}>この階を別の階へコピー</button></div>
+  <p class="muted small">長さは図面どおり<b>mm</b>で入れます。「6000-600」のような式も使え、途中の式がそのまま拾い書に残ります。</p>
+  ${P.mem.length?'':'<div class="banner">先に「部材台帳」へ符号を登録すると、ここに追加ボタンが出ます。</div>'}`+
+  Object.entries(K).map(([kd,k])=>{
+    const ms=P.mem.filter(m=>m.kind===kd),ts=here.filter(t=>t.kind===kd);if(!k.free&&!ms.length&&!ts.length)return'';
+    const add=k.free?`<button class="btn sm add" data-a="tadd" data-v="free">＋ 行を追加</button>`:ms.map(m=>`<button class="btn sm add" data-a="tadd" data-v="${kd}" data-m="${esc(m.id)}">＋ ${esc(m.code||'（符号なし）')}</button>`).join('');
+    const ops=t=>`<td><span class="pair">${k.free?'':`<button class="btn sm" data-a="det" data-v="${esc(t.id)}" aria-expanded="${open.has(t.id)}">${open.has(t.id)?'閉じる':'詳細'}${(t.ded||[]).length+(t.ext||[]).length?`（${t.ded.length+t.ext.length}）`:''}</button>`}<button class="btn sm" data-a="tdup" data-v="${esc(t.id)}">複製</button><button class="btn sm ng" data-a="tdel" data-v="${esc(t.id)}">削除</button></span></td>`;
+    const ck=t=>`<td><input type="checkbox" data-ck="${esc(t.id)}" aria-label="検算済み"><span class="small wrn" data-ckn="${esc(t.id)}"></span></td>`;
+    const head=k.free?'<th>名称</th><th>区分</th><th>仕様</th><th>計算式（m。控除は先頭に -。鉄筋は延べ長さ）</th><th>位置・図面</th><th class="n">数量</th>':`<th>符号</th>${hdr(k.t)}<th>箇所数</th><th>位置・通り</th><th class="n k-con">コンクリート</th><th class="n k-form">型枠</th><th class="n k-bar">鉄筋</th>`;
+    const body=ts.map(t=>{const pre='take|'+t.id;
+      if(k.free)return`<tr id="r-${esc(t.id)}"><td>${inp(pre+'|nm',t.nm,'w','list="dl-free" aria-label="名称"')}</td><td>${sel(pre+'|cat',t.cat,Object.entries(CAT).filter(([c])=>c!=='joint').map(([c,v])=>[c,v[0]]),'data-re aria-label="区分"')}</td><td>${t.cat==='bar'?sel(pre+'|spec',t.spec||'D10',Object.keys(W),'aria-label="仕様"'):t.cat==='form'?sel(pre+'|spec',t.spec||FORMS[0],FORMS,'aria-label="仕様"'):inp(pre+'|spec',t.spec,'t',`placeholder="${esc(t.cat==='con'?P.set.fc:CAT[t.cat][0])}" aria-label="仕様"`)}</td><td>${inp(pre+'|ex',t.ex,'ex','placeholder="例: 0.15×0.6×48.5" aria-label="計算式"')}<div class="small neg" data-e="${esc(t.id)}"></div></td><td>${inp(pre+'|pos',t.pos,'t','aria-label="位置・図面"')}</td><td class="n" data-q="${esc(t.id)}"></td>${ck(t)}${ops(t)}</tr>`;
+      return`<tr id="r-${esc(t.id)}"><td>${sel(pre+'|mid',t.mid,[...(ms.some(m=>m.id===t.mid)?[]:[[t.mid,'?']]),...ms.map(m=>[m.id,m.code||'（符号なし）'])],'aria-label="符号" style="font-weight:700"')}</td>${k.t.map(f=>`<td>${cell(pre,t,f)}</td>`).join('')}<td>${inp(pre+'|cnt',t.cnt,'c','data-num inputmode="decimal" aria-label="箇所数"')}</td><td>${inp(pre+'|pos',t.pos,'t','aria-label="位置・通り"')}<div class="small neg" data-e="${esc(t.id)}"></div></td>${['con','form','bar'].map(c=>`<td class="n" data-q="${esc(t.id)}" data-cat="${c}"></td>`).join('')}${ck(t)}${ops(t)}</tr>`+(open.has(t.id)?vDet(t,k,pre,head):'')}).join('');
+    return`<section class="panel"><div class="ph"><h3>${k.n}</h3><div class="chips">${add}</div></div>${ts.length?`<div class="tw"><table><thead><tr>${head}<th>検算</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:''}</section>`;
+  }).join('');
+}
+function vDet(t,k,pre,head){
+  const cols=(head.match(/<th/g)||[]).length+2,opts=[];
+  const isB=['fg','gir','bm'].includes(t.kind),a=['slab','mat','wall'].includes(t.kind);
+  if(isB||a||t.kind==='col'){opts.push(`<label class="f">主筋の定着（端の数）${sel(pre+'|ends',t.ends??'',[['',`自動（${t.kind==='col'?0:2}）`],0,1,2])}</label>`,`<label class="f">継手（か所/本）<input type="text" data-num data-p="${pre}|jo" value="${esc(t.jo)}" placeholder="自動" style="width:110px"></label>`)}
+  if(isB)opts.push(`<label class="f">柱内の通し長さ（mm）<input type="text" data-num data-p="${pre}|pass" value="${esc(t.pass)}" style="width:110px"></label>`);
+  const list=(key,name,heads,row)=>`<div><div class="row"><b>${name}</b><button class="btn sm add" data-a="sadd" data-v="${esc(t.id)}" data-k="${key}">＋ 追加</button></div>${(t[key]||[]).length?`<div class="tw"><table style="width:auto"><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}<th></th></tr></thead><tbody>${t[key].map(o=>`<tr>${row(`${pre}|${key}|${o.id}`,o)}<td><button class="btn sm ng" data-a="sdel" data-v="${esc(t.id)}" data-k="${key}" data-i="${esc(o.id)}">削除</button></td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+  const num=(p,v,l)=>`<td>${inp(p,v,'',`data-num aria-label="${l}"`)}</td>`;
+  return`<tr class="det"><td colspan="${cols}"><div class="stack">${opts.length?`<div class="row" style="align-items:end">${opts.join('')}</div>`:''}
+  ${k.d?list('ded',k.d==='open'?'開口の控除（コンクリート・型枠・鉄筋から引く）':'接続面の控除（型枠から引く。梁・小梁が取り付く面）',['名称',k.d==='open'?(t.kind==='wall'?'幅 mm':'X mm'):'幅 mm',k.d==='open'&&t.kind!=='wall'?'Y mm':'高さ mm','数/1箇所'],(q,o)=>`<td>${inp(q+'|nm',o.nm,'t','aria-label="名称"')}</td>${num(q+'|w',o.w,'幅')}${num(q+'|h',o.h,'高さ')}${num(q+'|n',o.n,'数')}`):''}
+  ${list('ext','追加鉄筋（端部の追加筋・開口補強筋・差し筋など）',['名称','径','長さ mm','本/1箇所'],(q,o)=>`<td>${inp(q+'|nm',o.nm,'t','aria-label="名称"')}</td><td>${diaSel(q+'|dia',o.dia,'追加鉄筋')}</td>${num(q+'|len',o.len,'長さ')}${num(q+'|n',o.n,'本数')}`)}
+  <div data-lines="${esc(t.id)}"></div></div></td></tr>`;
+}
+function bookRows(rows){return bookSort==='order'?rows:[...rows].sort((a,b)=>{const c=bookSort;return Math.abs(b.lines.reduce((s,l)=>l.cat===c?s+l.q:s,0))-Math.abs(a.lines.reduce((s,l)=>l.cat===c?s+l.q:s,0))})}
+function bookTable(rows,print){
+  let n=0;return`<table class="lines"><thead><tr><th>No.</th><th>階</th><th>部位</th><th>符号</th><th>位置</th><th>区分</th><th>仕様</th><th>内訳</th><th>計算式（m）</th><th class="n">数量</th><th>備考</th><th>検算</th></tr></thead><tbody>${rows.map(r=>r.lines.map((l,i)=>`<tr><td class="n">${++n}</td><td>${esc(r.t.fl)}</td><td>${K[r.t.kind].free?'雑':K[r.t.kind].n}</td><td><b>${esc(title(r))}</b></td><td>${esc(r.t.pos)}</td><td class="k-${l.cat}">${CAT[l.cat][0]}</td><td>${esc(l.spec)}</td><td>${esc(l.name)}</td><td class="e">${esc(l.ex)}</td><td class="n ${l.q<0?'neg':''}">${qc(l.cat,l.q)} ${CAT[l.cat][1]}</td><td class="small">${esc(l.note)}</td><td>${i?'':print?['','要再確認','✓'][ckState(r)]:`<input type="checkbox" data-ck="${esc(r.t.id)}" ${ckState(r)===2?'checked':''} aria-label="検算済み"><span class="small wrn" data-ckn="${esc(r.t.id)}"></span>`}</td></tr>`).join('')).join('')}</tbody></table>`;
+}
+function vBook(){
+  const rows=calc(P),bad=rows.filter(r=>r.err.length).length,done=rows.filter(r=>ckState(r)===2).length;
+  return`<div class="row"><label class="row">並び順 <select id="bsort">${[['order','階・部位の順'],['con','コンクリートの大きい順'],['form','型枠の大きい順'],['bar','鉄筋の大きい順']].map(([v,l])=>`<option value="${v}"${v===bookSort?' selected':''}>${l}</option>`).join('')}</select></label><span class="muted">検算済み ${done} / ${rows.length}行。大きい順に並べて、大口から抜き取りで確認できます。</span></div>
+  ${bad?`<div class="banner">入力が足りない行が${bad}行あり、数量に入っていません。「集計・検算」で確認できます。</div>`:''}
+  ${rows.some(r=>r.lines.length)?`<div class="panel tw">${bookTable(bookRows(rows))}</div>`:'<p>まだ拾いがありません。「拾い出し」で行を追加してください。</p>'}`;
+}
+function sumTable(rows){
+  const s=summary(P,rows);return`<table><thead><tr><th>区分</th><th>仕様</th>${P.floors.map(f=>`<th class="n">${esc(f)}</th>`).join('')}<th class="n">設計数量</th><th class="n">ロス</th><th class="n">所要数量</th><th>単位</th></tr></thead><tbody>${s.map(o=>`<tr><td class="k-${o.cat}">${CAT[o.cat][0]}</td><td>${esc(o.spec)}</td>${P.floors.map(f=>`<td class="n">${o.fl[f]?qc(o.cat,o.fl[f]):'―'}</td>`).join('')}<td class="n"><b>${qc(o.cat,o.q)}</b></td><td class="n">${lossOf(P,o.cat)}%</td><td class="n">${qc(o.cat,o.q*(1+lossOf(P,o.cat)/100))}</td><td>${CAT[o.cat][1]}</td></tr>`).join('')}</tbody><tfoot>${['con','form','bar'].map(c=>`<tr><td class="k-${c}">${CAT[c][0]} 計</td><td></td>${P.floors.map(f=>`<td class="n">${q2(qsum(rows,c,f))}</td>`).join('')}<td class="n">${q2(qsum(rows,c))}</td><td></td><td class="n">${q2(qsum(rows,c)*(1+lossOf(P,c)/100))}</td><td>${CAT[c][1]}</td></tr>`).join('')}</tfoot></table>`;
+}
+const bench=()=>{try{const a=JSON.parse(localStorage.getItem(BKEY));return Array.isArray(a)?a:[]}catch{return[]}};
+function ratioTable(rows){
+  const C=qsum(rows,'con'),R=c=>C>0?qsum(rows,c)/C:0,tol=(+P.set.tol||30)/100;
+  const ce=(v,all)=>{const bad=all>0&&Math.abs(v/all-1)>tol;return`<td class="n ${bad?'neg':''}">${q2(v)}${all?`（${v>=all?'+':''}${Math.round((v/all-1)*100)}%）`:''}</td>`};
+  return`<table><thead><tr><th>階</th><th class="n">コンクリート m³</th><th class="n">型枠 ㎡</th><th class="n">鉄筋 kg</th><th class="n">型枠 ÷ コンクリート（㎡/m³）</th><th class="n">鉄筋 ÷ コンクリート（kg/m³）</th></tr></thead><tbody>${P.floors.map(f=>{const c=qsum(rows,'con',f);return`<tr><td><b>${esc(f)}</b></td>${['con','form','bar'].map(x=>`<td class="n">${q2(qsum(rows,x,f))}</td>`).join('')}${c>0?ce(qsum(rows,'form',f)/c,R('form'))+ce(qsum(rows,'bar',f)/c,R('bar')):'<td class="n">―</td><td class="n">―</td>'}</tr>`}).join('')}</tbody><tfoot><tr><td>全体</td>${['con','form','bar'].map(x=>`<td class="n">${q2(qsum(rows,x))}</td>`).join('')}<td class="n">${q2(R('form'))}</td><td class="n">${q2(R('bar'))}</td></tr></tfoot></table>`;
+}
+function vSum(){
+  const rows=calc(P),is=issues(P,rows),A=N(P.area)?.v||0;
+  const others=[...list().filter(p=>p.id!==P.id&&N(p.area)?.v>0&&p.take.length).map(p=>{const r=calc(p),a=N(p.area).v;return{name:p.name,c:qsum(r,'con')/a,f:qsum(r,'form')/a,b:qsum(r,'bar')/a}}),...bench().map(b=>({...b,own:1}))];
+  return`<section class="panel"><div class="ph"><h3>確認が必要なところ <span class="${is.length?'neg':'okk'}">${is.length}件</span></h3></div><div class="pb">${is.length?`<ul class="iss">${is.map(([s,t])=>`<li>${esc(s)}${t?` <button class="btn sm" data-a="goto" data-v="${esc(t.id)}">行を開く</button>`:''}</li>`).join('')}</ul>`:'<p>未入力・二重拾い・未使用の符号は見つかりませんでした。</p>'}</div></section>
+  <section class="panel"><div class="ph"><h3>集計</h3></div><div class="tw">${sumTable(rows)}</div></section>
+  <section class="panel"><div class="ph"><h3>比率チェック</h3><label class="row small">全体との差が <input type="text" data-num data-p="set|tol" value="${esc(P.set.tol)}" style="width:56px;text-align:right"> % を超えたら赤</label></div><div class="tw">${ratioTable(rows)}</div><div class="pb small muted">捨てコンは含みません。基礎は地上階と比率が違うのが普通です。1つの階だけ外れていたら、その階を見直してください。</div></section>
+  <section class="panel"><div class="ph"><h3>原単位チェック（延床面積あたり）</h3></div>${A?`<div class="tw"><table><thead><tr><th>工事</th><th class="n">コンクリート m³/㎡</th><th class="n">型枠 ㎡/㎡</th><th class="n">鉄筋 kg/㎡</th><th></th></tr></thead><tbody><tr><td><b>この工事</b></td><td class="n"><b>${q2(qsum(rows,'con')/A)}</b></td><td class="n"><b>${q2(qsum(rows,'form')/A)}</b></td><td class="n"><b>${q2(qsum(rows,'bar')/A)}</b></td><td></td></tr>${others.map(o=>`<tr><td>${esc(o.name)}</td><td class="n">${q2(+o.c||0)}</td><td class="n">${q2(+o.f||0)}</td><td class="n">${q2(+o.b||0)}</td><td>${o.own?`<button class="btn sm ng" data-a="bdel" data-v="${esc(o.id)}">削除</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="pb">「工事設定」に延床面積を入れると計算します。</div>'}
+  <form class="pb row" id="bform"><span class="small muted" style="flex-basis:100%">過去工事の実績を入れておくと、上の表で比べられます。延床面積を入れた工事は自動で並びます。</span><input type="text" name="name" placeholder="過去工事名" aria-label="過去工事名" required><input type="text" name="c" placeholder="コンクリート m³/㎡" aria-label="コンクリート m³/㎡" style="width:170px" required><input type="text" name="f" placeholder="型枠 ㎡/㎡" aria-label="型枠 ㎡/㎡" style="width:120px" required><input type="text" name="b" placeholder="鉄筋 kg/㎡" aria-label="鉄筋 kg/㎡" style="width:120px" required><button class="btn">実績を追加</button></form></section>`;
+}
+function vChk(){
+  const row=(o,k,l)=>`<tr><td>${esc(l)}</td><td>${sel(`${o}|${k}|s`,P[o][k]?.s||'',[['','未確認'],['ok',o==='prep'?'確認した':'拾った'],['na','該当なし']],`data-re aria-label="${esc(l)}"`)}</td><td>${inp(`${o}|${k}|m`,P[o][k]?.m,'w','aria-label="メモ" placeholder="図面番号など"')}</td></tr>`;
+  const left=CHECK.filter((_,i)=>!P.chk['c'+i]?.s).length;
+  return`<section class="panel"><div class="ph"><h3>始める前の図面確認</h3></div><div class="tw"><table><tbody>${PREP.map((l,i)=>row('prep','c'+i,l)).join('')}</tbody></table></div></section>
+  <section class="panel"><div class="ph"><h3>拾い漏れが起きやすい箇所 <span class="${left?'neg':'okk'}">${left?`未確認 ${left}件`:'すべて確認済み'}</span></h3></div><div class="tw"><table><tbody>${CHECK.map((l,i)=>row('chk','c'+i,l)).join('')}</tbody></table></div><div class="pb small muted">矩計図と断面詳細図まで見てから確認してください。台帳にない部材は「拾い出し」の「雑・自由式」に式で入れられます。</div></section>`;
+}
+// 入力欄を作り直さずに数量だけ更新（Tabキーの移動を切らさないため）
+function refresh(){
+  if(!P)return;
+  document.querySelectorAll('#view input[data-num]').forEach(i=>{const s=norm(i.value);i.classList.toggle('bad',!!s&&!(ev(s)?.v>=0))});
+  const u=$('[data-a=undo]');if(u)u.disabled=!hist.length;
+  if(tab!=='take'&&tab!=='book')return;
+  const rows=calc(P);
+  for(const r of rows){const id=CSS.escape(r.t.id);
+    document.querySelectorAll(`[data-q="${id}"]`).forEach(e=>{const c=e.dataset.cat||r.t.cat,v=r.lines.reduce((s,l)=>l.cat===c?s+l.q:s,0);e.innerHTML=r.lines.length?`<span class="k-${c}">${q2(v)}</span> <span class="small muted">${CAT[c][1]}</span>`:'―'});
+    const e=$(`[data-e="${id}"]`);if(e)e.textContent=r.err.join('、');
+    const d=$(`[data-lines="${id}"]`);if(d)d.innerHTML=lineTable(r.lines);
+    const c=$(`[data-ck="${id}"]`);if(c){c.checked=ckState(r)===2;c.disabled=r.err.length>0}
+    const n=$(`[data-ckn="${id}"]`);if(n)n.textContent=ckState(r)===1?' 変更あり':'';
+  }
+  if(tab==='take'){const z=f=>`<span class="k-con">コンクリート <b>${q2(qsum(rows,'con',f))}</b> m³</span><span class="k-form">型枠 <b>${q2(qsum(rows,'form',f))}</b> ㎡</span><span class="k-bar">鉄筋 <b>${(qsum(rows,'bar',f)/1000).toFixed(3)}</b> t</span>`;
+    $('#tot').innerHTML=`<div class="wrap"><span class="muted">${esc(fl)}</span>${z(fl)}</div><div class="wrap small" style="padding-top:0"><span class="muted">全体</span><span>コンクリート ${q2(qsum(rows,'con'))} m³</span><span>型枠 ${q2(qsum(rows,'form'))} ㎡</span><span>鉄筋 ${(qsum(rows,'bar')/1000).toFixed(3)} t</span></div>`}
+}
+
+/* ========== 6. 操作 ========== */
+function setPath(path,val){
+  const ks=path.split('|');let o=P;
+  for(let i=0;i<ks.length-1;i++){const k=ks[i];if(Array.isArray(o)){o=o.find(a=>a.id===k);if(!o)return}else{if(o[k]==null)o[k]={};o=o[k]}}
+  o[ks.at(-1)]=val;
+}
+function onEdit(e){
+  const el=e.target;
+  if(el.dataset.p&&P){
+    if(lastPath!==el.dataset.p){snap();lastPath=el.dataset.p}
+    setPath(el.dataset.p,el.value);save();
+    if('re' in el.dataset){if(el.dataset.p.endsWith('|cat'))setPath(el.dataset.p.replace(/cat$/,'spec'),'');render()}else refresh();
+    if(el.dataset.p==='name')$('#bar h1').textContent=el.value;
+  }
+}
+document.addEventListener('input',onEdit);
+document.addEventListener('focusout',()=>{lastPath=''});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.ck){const id=el.dataset.ck,r=calc(P).find(a=>a.t.id===id),y=el.checked;snap();r.t.ck=y?sig(r):'';save();refresh();return}
+  if(el.id==='bsort'){bookSort=el.value;render();return}
+  if(el.dataset.floor!=null){const i=+el.dataset.floor,v=el.value.trim(),old=P.floors[i];if(!v||(v!==old&&P.floors.includes(v))){el.value=old;toast(v?'同じ階名があります':'階名を入れてください');return}
+    snap();P.floors[i]=v;P.take.forEach(t=>{if(t.fl===old)t.fl=v});save();refresh();return}
+  if(el.id==='file'&&el.files[0]){el.files[0].text().then(s=>{const p=fix(JSON.parse(s));if(!p)throw 0;if(localStorage.getItem(PFX+p.id)!=null){p.id=uid();p.name+='（読込）'}p.at=Date.now();if(put(p)){render();toast(`「${p.name}」を読み込みました`)}}).catch(()=>toast('このファイルは読み込めません。「工事データを保存」で作ったファイルを選んでください。',6000));el.value=''}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='newp'){e.preventDefault();const n=$('#pname').value.trim();if(!n)return;const p=newProj(n);if(put(p))openP(p.id,'set')}
+  if(e.target.id==='bform'){e.preventDefault();const f=new FormData(e.target),o={id:uid(),name:f.get('name').trim()};for(const k of'cfb'){const v=ev(f.get(k));if(!v||v.v<0){toast('実績は数字で入れてください');return}o[k]=v.v}try{localStorage.setItem(BKEY,JSON.stringify([...bench(),o]))}catch{toast('保存できませんでした')}render()}
+});
+function openP(id,t='take'){P=load(id);if(!P){toast('この工事は開けませんでした');return}tab=t;fl=P.floors[0];open.clear();hist=[];render();scrollTo(0,0)}
+function ask(html,okL,danger){return new Promise(res=>{const d=$('#dlg');d.innerHTML=`<form method="dialog">${html}<div class="row" style="justify-content:flex-end"><button class="btn" value="" formnovalidate>やめる</button><button class="btn ${danger?'ng':'pri'}" value="ok">${okL}</button></div></form>`;d.returnValue='';d.onclose=()=>res(d.returnValue==='ok'?new FormData(d.querySelector('form')):null);d.showModal()})}
+const dlName=s=>s.replace(/[\\/:*?"<>|]/g,'_');
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=dlName(name);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+const stamp=()=>{const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`};
+const clone=o=>{const c=structuredClone(o);c.id=uid();for(const k of['ded','ext'])if(c[k])c[k].forEach(x=>x.id=uid());return c};
+const ACT={
+  home(){save(1);P=null;render();scrollTo(0,0)},
+  open:b=>openP(b.dataset.v,load(b.dataset.v)?.mem.length?'take':'set'),
+  tab(b){tab=b.dataset.v;render();scrollTo(0,0)},
+  fl(b){fl=b.dataset.v;render()},
+  undo(){if(!hist.length)return;P=fix(JSON.parse(hist.pop()));lastPath='';save();render()},
+  import(){$('#file').click()},
+  export(){save(1);dl(new Blob([JSON.stringify(P,null,1)],{type:'application/json'}),`拾い出し_${P.name}_${stamp()}.json`)},
+  sample(){const p=sample();if(put(p))openP(p.id,'take')},
+  dup(b){const p=load(b.dataset.v);p.id=uid();p.name+='（複製）';p.at=Date.now();put(p);render()},
+  async delp(b){const p=load(b.dataset.v);if(await ask(`<h2>「${esc(p.name)}」を削除しますか？</h2><p>拾い${p.take.length}行と台帳${p.mem.length}件が消え、元に戻せません。</p>`,'削除する',1)){localStorage.removeItem(PFX+p.id);render()}},
+  fladd(){mut(()=>{let n=1;while(P.floors.includes(n+'F'))n++;P.floors.push(n+'F')})},
+  flup(b){mut(()=>{const i=+b.dataset.v;[P.floors[i-1],P.floors[i]]=[P.floors[i],P.floors[i-1]]})},
+  async fldel(b){const f=P.floors[+b.dataset.v],n=P.take.filter(t=>t.fl===f).length;if(n&&!await ask(`<h2>${esc(f)}を削除しますか？</h2><p>この階の拾い${n}行も削除します。「元に戻す」で戻せます。</p>`,'削除する',1))return;mut(()=>{P.floors=P.floors.filter(x=>x!==f);P.take=P.take.filter(t=>t.fl!==f)})},
+  madd(b){mut(()=>{const k=b.dataset.v;let n=1;while(P.mem.some(m=>m.code===K[k].c+n))n++;P.mem.push({id:uid(),kind:k,code:K[k].c+n})})},
+  mdup(b){mut(()=>{const i=P.mem.findIndex(m=>m.id===b.dataset.v),c=clone(P.mem[i]);c.code+='のコピー';P.mem.splice(i+1,0,c)})},
+  async mdel(b){const m=P.mem.find(x=>x.id===b.dataset.v),n=P.take.filter(t=>t.mid===m.id).length;if(n&&!await ask(`<h2>${esc(m.code)}を削除しますか？</h2><p>この符号を使う拾い${n}行も削除します。「元に戻す」で戻せます。</p>`,'削除する',1))return;mut(()=>{P.mem=P.mem.filter(x=>x!==m);P.take=P.take.filter(t=>t.mid!==m.id)})},
+  tadd(b){const id=uid(),k=b.dataset.v;mut(()=>{const prev=P.take.findLast(t=>t.fl===fl&&t.kind===k),t={id,fl,kind:k,ded:[],ext:[],cnt:'1'};if(k==='free')Object.assign(t,{cat:'con',spec:'',nm:'',ex:''});else{t.mid=b.dataset.m;if(k==='col'&&prev)t.H=prev.H;if(prev&&K[k].d==='joint'&&k!=='col'){t.tl=prev.tl;t.tr=prev.tr}if(k==='wall'&&prev)t.H=prev.H}P.take.push(t)});
+    const r=document.getElementById('r-'+id);r?.querySelector('input')?.focus()},
+  tdup(b){mut(()=>{const i=P.take.findIndex(t=>t.id===b.dataset.v),c=clone(P.take[i]);c.ck='';P.take.splice(i+1,0,c)})},
+  tdel(b){mut(()=>{P.take=P.take.filter(t=>t.id!==b.dataset.v)});toast('1行削除しました。「元に戻す」で戻せます')},
+  det(b){const v=b.dataset.v;open.has(v)?open.delete(v):open.add(v);render()},
+  sadd(b){mut(()=>{const t=P.take.find(x=>x.id===b.dataset.v);(t[b.dataset.k]??=[]).push({id:uid(),n:'1'})})},
+  sdel(b){mut(()=>{const t=P.take.find(x=>x.id===b.dataset.v);t[b.dataset.k]=t[b.dataset.k].filter(o=>o.id!==b.dataset.i)})},
+  goto(b){const t=P.take.find(x=>x.id===b.dataset.v);tab='take';fl=t.fl;if(t.kind!=='free')open.add(t.id);render();document.getElementById('r-'+t.id)?.scrollIntoView({block:'center'})},
+  bdel(b){try{localStorage.setItem(BKEY,JSON.stringify(bench().filter(x=>x.id!==b.dataset.v)))}catch{}render()},
+  async flcopy(){const src=P.take.filter(t=>t.fl===fl),os=P.floors.filter(f=>f!==fl);if(!os.length){toast('コピー先の階がありません。「工事設定」で階を追加してください');return}
+    const r=await ask(`<h2>${esc(fl)}の${src.length}行をコピー</h2><div class="stack" style="gap:8px">${os.map(f=>`<label class="row"><input type="checkbox" name="f" value="${esc(f)}">${esc(f)} <span class="small muted">いま${P.take.filter(t=>t.fl===f).length}行</span></label>`).join('')}</div><p class="small muted">コピー先にある行は残し、後ろに足します。</p>`,'コピーする');
+    const to=r?.getAll('f')||[];if(!to.length)return;mut(()=>to.forEach(f=>src.forEach(t=>{const c=clone(t);c.fl=f;c.ck='';P.take.push(c)})));toast(`${to.join('・')}へコピーしました`)},
+  print(){const rows=calc(P),bad=rows.filter(r=>r.err.length).length;
+    $('#paper').innerHTML=`<h2>数量拾い書　${esc(P.name)}</h2><p>延床面積 ${esc(P.area||'―')} ㎡　意匠図 ${esc(P.verA||'―')}　構造図 ${esc(P.verS||'―')}　拾い ${esc(P.by||'―')}　出力 ${new Date().toLocaleDateString('ja-JP')}</p><p>ルール：${P.set.rule==='A'?'梁はせい全部、スラブは梁の内法':'スラブは梁の上まで、梁はスラブ下'}／開口 ${esc(P.set.minOpen)}㎡以下・接続面 ${esc(P.set.minJoint)}㎡以下は控除なし／定着 ${esc(P.set.anc)}d・重ね継手 ${esc(P.set.lap)}d</p>${bad?`<p><b>入力が足りない${bad}行は数量に含まれていません。</b></p>`:''}<h2>集計</h2>${sumTable(rows)}<h2>比率チェック</h2>${ratioTable(rows)}<h2>拾い書</h2>${bookTable(rows,1)}<h2>拾い漏れチェック</h2><table>${CHECK.map((l,i)=>`<tr><td>${esc(l)}</td><td>${{ok:'拾った',na:'該当なし'}[P.chk['c'+i]?.s]||'未確認'}</td><td>${esc(P.chk['c'+i]?.m)}</td></tr>`).join('')}</table>`;
+    const old=document.title;document.title=dlName(`数量拾い書_${P.name}`);window.print();document.title=old},
+  xlsx(){dl(makeXlsx(P),`数量拾い書_${P.name}_${stamp()}.xlsx`)}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a](b)});
+// Enterで下の行の同じ列へ（表計算と同じ動き）
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT'||!e.target.closest('#view td'))return;e.preventDefault();
+  const key=e.target.dataset.p?.split('|').slice(2).join('|');if(!key)return;const a=[...e.target.closest('table').querySelectorAll('input[data-p]')].filter(i=>i.dataset.p.split('|').slice(2).join('|')===key);const n=a[a.indexOf(e.target)+1];if(n){n.focus();n.select()}});
+
+/* ========== 7. Excel出力（数式つき。外部ライブラリなし） ========== */
+const colN=i=>{let s='';for(i++;i;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s};
+const xe=s=>esc(String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')).replace(/&#39;/g,"'");
+function zip(files){
+  const te=new TextEncoder(),T=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0});
+  const crc=b=>{let c=~0;for(const x of b)c=T[(c^x)&255]^c>>>8;return~c>>>0};
+  const out=[],cen=[];let off=0;
+  for(const[name,txt]of files){const n=te.encode(name),d=te.encode(txt),c=crc(d);
+    const H=(sigv,ex)=>{const b=new DataView(new ArrayBuffer(ex?46:30));let o=0;const w=(v,z)=>{z===4?b.setUint32(o,v,true):b.setUint16(o,v,true);o+=z};w(sigv,4);if(ex)w(20,2);w(20,2);w(0x800,2);w(0,2);w(0,2);w(0x5c21,2);w(c,4);w(d.length,4);w(d.length,4);w(n.length,2);w(0,2);if(ex){w(0,2);w(0,2);w(0,2);w(0,4);w(off,4)}return new Uint8Array(b.buffer)};
+    cen.push(H(0x02014b50,1),n);const h=H(0x04034b50);out.push(h,n,d);off+=h.length+n.length+d.length}
+  const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...out,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+// セル: 文字列 / 数値 / {f:数式,v:値} / {s:スタイル,…}。スタイル 1=見出し 2=小数2桁 3=表題 4=折返し
+function sheet(rows,widths,head,land=true){
+  const c=(v,i,r)=>{if(v==null||v==='')return'';const o=typeof v==='object'?v:{v},ref=colN(i)+(r+1),st=o.s??(r===head?1:typeof o.v==='number'?2:4);
+    return o.f?`<c r="${ref}" s="${st}"><f>${xe(o.f)}</f><v>${o.v}</v></c>`:typeof o.v==='number'?`<c r="${ref}" s="${st}"><v>${o.v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`};
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${head+1}" topLeftCell="A${head+2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>c(v,j,i)).join('')}</row>`).join('')}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+}
+function makeXlsx(p){
+  const rows=calc(p),bk=[['No.','階','部位','符号','位置','区分','仕様','内訳','計算式（m）','数量','単位','備考','検算']];
+  for(const r of rows)r.lines.forEach((l,i)=>bk.push([{v:bk.length,s:0},r.t.fl,K[r.t.kind].free?'雑':K[r.t.kind].n,title(r),r.t.pos||'',CAT[l.cat][0],l.spec,l.name,l.ex,{f:`ROUND(${l.x},2)`,v:l.q},CAT[l.cat][1],l.note,i?'':['','要再確認','済'][ckState(r)]]));
+  const end=Math.max(2,bk.length),rg=c=>`拾い書!$${c}$2:$${c}$${end}`,F=p.floors.length,H=3,bad=rows.filter(r=>r.err.length).length;
+  const sm=[[{v:`数量集計　${p.name}`,s:3}],[`延床面積 ${p.area||'―'} ㎡　意匠図 ${p.verA||'―'}　構造図 ${p.verS||'―'}　拾い ${p.by||'―'}　出力 ${new Date().toLocaleDateString('ja-JP')}`].map(v=>({v,s:0})),[bad?{v:`入力が足りない${bad}行は数量に含まれていません`,s:0}:''],['区分','仕様',...p.floors,'設計数量','ロス率 %','所要数量','単位']];
+  for(const o of summary(p,rows)){const n=sm.length+1,a=colN(2),z=colN(1+F),t=colN(2+F),ls=colN(3+F);
+    sm.push([CAT[o.cat][0],o.spec,...p.floors.map((f,i)=>({f:`SUMIFS(${rg('J')},${rg('F')},$A${n},${rg('G')},$B${n},${rg('B')},${colN(2+i)}$${H+1})`,v:+(o.fl[f]||0).toFixed(2)})),{f:`SUM(${a}${n}:${z}${n})`,v:+o.q.toFixed(2)},lossOf(p,o.cat),{f:`${t}${n}*(1+${ls}${n}/100)`,v:+(o.q*(1+lossOf(p,o.cat)/100)).toFixed(4)},CAT[o.cat][1]])}
+  const tx=(m,f)=>{const v=m[f.k];return f.y==='nd'?(v?.dia?`${v.n||'?'}-${v.dia}`:''):f.y==='dp'?(v?.dia?`${v.dia}@${v.p||'?'}`:''):f.y==='se'?(v||f.o[0]):v||''};
+  const mb=[['部位','符号','断面・配筋（mm）','コンクリート','型枠']];for(const[kd,k]of Object.entries(K))for(const m of p.mem.filter(x=>x.kind===kd))mb.push([k.n,m.code||'',k.m.map(f=>[f.l,tx(m,f)]).filter(a=>a[1]).map(a=>a.join(' ')).join(' / '),m.fc||p.set.fc,m.ft||(['foot','fg','mat'].includes(kd)?FORMS[3]:FORMS[0])]);
+  const cb=[['確認項目','状態','メモ'],...PREP.map((l,i)=>[l,{ok:'確認した',na:'該当なし'}[p.prep['c'+i]?.s]||'未確認',p.prep['c'+i]?.m||'']),...CHECK.map((l,i)=>[l,{ok:'拾った',na:'該当なし'}[p.chk['c'+i]?.s]||'未確認',p.chk['c'+i]?.m||''])];
+  const names=['集計','拾い書','部材台帳','漏れチェック'],X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',ns='http://schemas.openxmlformats.org/',ox=ns+'officeDocument/2006/relationships',ss=ns+'spreadsheetml/2006/main',ctp='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip([
+   ['[Content_Types].xml',`${X}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ctp}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ctp}styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${ctp}worksheet+xml"/>`).join('')}</Types>`],
+   ['_rels/.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ox}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+   ['xl/workbook.xml',`${X}<workbook xmlns="${ss}" xmlns:r="${ox}"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+   ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${ox}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${ox}/styles" Target="styles.xml"/></Relationships>`],
+   ['xl/styles.xml',`${X}<styleSheet xmlns="${ss}"><fonts count="3"><font><sz val="10"/><name val="BIZ UDPゴシック"/></font><font><b/><sz val="10"/><name val="BIZ UDPゴシック"/></font><font><b/><sz val="14"/><name val="BIZ UDPゴシック"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF6E9E3"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf xfId="0"/><xf fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="4" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf fontId="2" xfId="0" applyFont="1"/><xf borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>`],
+   ['xl/worksheets/sheet1.xml',sheet(sm,[18,18,...p.floors.map(()=>12),13,10,13,7],H)],
+   ['xl/worksheets/sheet2.xml',sheet(bk,[6,7,16,10,14,15,14,22,60,12,6,24,10],0)],
+   ['xl/worksheets/sheet3.xml',sheet(mb,[18,10,90,14,16],0)],
+   ['xl/worksheets/sheet4.xml',sheet(cb,[52,12,40],0,false)]]);
+}
+
+/* ========== 8. 記入例 ========== */
+function sample(){
+  const p=newProj('記入例 RC造2階建て事務所');Object.assign(p,{area:'288',by:'',verA:'第1版',verS:'第1版',memo:'架空の例です'});
+  const mk=(kind,code,o)=>{const m={id:uid(),kind,code,...o};p.mem.push(m);return m.id};const n=(n,dia)=>({n:String(n),dia}),a=(dia,q)=>({dia,p:String(q)});
+  const F=mk('foot','F1',{A:'2000',B:'2000',h:'600',xb:n(11,'D16'),yb:n(11,'D16'),lean:'50',grav:'100'});
+  const FG=mk('fg','FG1',{b:'400',D:'900',top:n(4,'D22'),bot:n(4,'D22'),st:a('D13',200),web:n(4,'D10'),tie:a('D10',1000),lean:'50',grav:'100'});
+  const C=mk('col','C1',{B:'600',D:'600',main:n(12,'D22'),hoop:a('D13',100),sx:'1',sy:'1'});
+  const G=mk('gir','G1',{b:'400',D:'700',top:n(5,'D22'),bot:n(4,'D22'),st:a('D13',200),web:n(2,'D10'),tie:a('D10',1000)});
+  const B=mk('bm','B1',{b:'300',D:'600',top:n(3,'D19'),bot:n(3,'D19'),st:a('D10',200),web:n(2,'D10'),tie:a('D10',1000)});
+  const S=mk('slab','S1',{t:'150',xt:a('D10・D13',200),xb:a('D10・D13',200),yt:a('D10',200),yb:a('D10',200)});
+  const Wl=mk('wall','W18',{t:'180',v:a('D10・D13',200),hz:a('D10',200),ly:'ダブル'});
+  const ST=mk('stair','ST1',{w:'1200',t:'150',T:'270',R:'180'});
+  const t=(fl,kind,mid,o)=>p.take.push({id:uid(),fl,kind,mid,cnt:'1',ded:[],ext:[],...o}),op=(nm,w,h,n)=>({id:uid(),nm,w,h,n});
+  t('基礎','foot',F,{cnt:'6',pos:'X1〜X3 / Y1〜Y2'});t('基礎','fg',FG,{L:'6000-600',cnt:'4',pos:'X方向'});t('基礎','fg',FG,{L:'12000-600',cnt:'3',pos:'Y方向'});
+  for(const f of['1F','2F']){
+    t(f,'col',C,{H:f==='1F'?'3800':'3600',cnt:'6',pos:'X1〜X3 / Y1〜Y2',...(f==='2F'?{ends:'1'}:{})});
+    t(f,'gir',G,{L:'6000-600',tl:'150',cnt:'4',pos:'X方向 外周'});t(f,'gir',G,{L:'12000-600',tl:'150',cnt:'2',pos:'X1・X3通り'});t(f,'gir',G,{L:'12000-600',tl:'150',tr:'150',cnt:'1',pos:'X2通り'});
+    t(f,'bm',B,{L:'6000-400',tl:'150',tr:'150',cnt:'2',pos:'中央'});
+    t(f,'slab',S,{X:'6000-400',Y:'6000-350',cnt:'4',pos:'全区画',ded:[]});
+    t(f,'wall',Wl,{X:'6000-600',H:f==='1F'?'3800-700':'3600-700',cnt:'4',pos:'X方向 外周',ded:[op('窓 AW1','1800','1200','1'),op('換気口','300','300','1')],ext:[{id:uid(),nm:'開口補強筋',dia:'D13',len:'2200',n:'8'}]});
+  }
+  t('1F','stair',ST,{steps:'21',sides:'1',ext:[{id:uid(),nm:'段筋',dia:'D13',len:'1400',n:'21'},{id:uid(),nm:'配力筋',dia:'D10',len:'7600',n:'7'}]});
+  p.take.push({id:uid(),fl:'1F',kind:'free',cat:'con',spec:'',nm:'スラブ 階段開口の控除例',ex:'-1.2×4.5×0.15',pos:'',ded:[],ext:[]},{id:uid(),fl:'RF',kind:'free',cat:'con',spec:'',nm:'パラペット立ち上がり',ex:'0.15×0.6×(12+12)×2',pos:'外周',ded:[],ext:[]},{id:uid(),fl:'RF',kind:'free',cat:'form',spec:FORMS[1],nm:'パラペット立ち上がり',ex:'0.6×2×(12+12)×2',pos:'外周',ded:[],ext:[]},{id:uid(),fl:'RF',kind:'free',cat:'bar',spec:'D10',nm:'パラペット立ち上がり',ex:'(0.6+0.35)×241+48×4',pos:'外周',ded:[],ext:[]});
+  return p;
+}
+render();
+</script>
+</body>
+</html>
