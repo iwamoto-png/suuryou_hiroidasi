@@ -130,6 +130,11 @@ dialog form{display:grid;gap:14px}
   :root{--ink:#000;--muted:#333;--line:#999;--surface:#fff;--sunk:#fff;--con:#000;--form:#000;--bar:#000;--ng:#000;color-scheme:light}
   body{background:#fff;font-size:9pt} body>*:not(#paper){display:none!important}
   #paper{display:block} #paper h2{margin:4mm 0 2mm;font-size:12pt;break-after:avoid} #paper table{font-size:8pt} #paper th,#paper td{border:1px solid #999;padding:2px 4px}
+  #paper.sub{font-size:10.5pt;line-height:1.5} #paper.sub .sp{break-after:page} #paper.sub .sp:last-child{break-after:auto} #paper.sub .ls{page:ls} #paper.sub .cs+.cs{break-before:page}
+  #paper.sub h1{font-size:15pt;text-align:center;margin:6mm 0 8mm} #paper.sub h1.ttl{font-size:24pt;margin:34mm 0 4mm} #paper.sub h2{margin:0 0 2mm;font-size:13pt} #paper.sub h3{font-size:11pt;margin:14mm 0 2mm} #paper.sub p{margin:0 0 2mm} #paper.sub .to{font-size:12pt;margin-top:6mm}
+  #paper.sub .r{text-align:right} #paper.sub .c{text-align:center} #paper.sub .n{text-align:right} #paper.sub table{width:100%;border-collapse:collapse} #paper.sub th,#paper.sub td{border:1px solid #000;font-weight:400} #paper.sub .f{margin:0 0 7mm} #paper.sub .f,#paper.sub .big,#paper.sub .kk{font-size:10.5pt} #paper.sub .f th,#paper.sub .f td,#paper.sub .big th,#paper.sub .big td,#paper.sub .kk th,#paper.sub .kk td{padding:2.2mm 2.5mm}
+  #paper.sub .f th{width:38mm;text-align:left} #paper.sub .who{width:96mm;margin:8mm 0 8mm auto;line-height:1.9} #paper.sub .dt{font-size:9.5pt} #paper.sub .dt tbody{break-inside:avoid} #paper.sub .dt td:first-child,#paper.sub .dt td.c{white-space:nowrap} #paper.sub .dt th,#paper.sub .dt td{padding:1.5mm 2mm} #paper.sub .kk .v{width:14mm;text-align:center}
+  #paper.sub thead th{text-align:center}
   #paper h2.pg{break-before:page} thead{display:table-header-group} tr{break-inside:avoid} #paper .lines td{font-size:7pt;line-height:1.35;padding:1px 3px} #paper .lines .e{min-width:50mm} #paper .lines td.small{min-width:0}
 }
 </style>
@@ -171,7 +176,7 @@ const K={
 };
 const CHECK=['階段（斜めスラブ・段板）','パラペット・屋上の立ち上がり','設備基礎・キュービクル基礎・外構の擁壁','雑コンクリート（建具下・土間の増し打ち・均し）','スラブ段差部の小壁・梁の増し打ち','開口補強筋（壁・スラブの開口まわり）','耐圧盤下の捨てコン・砕石地業','ピット内の隔壁・人通口まわりの補強'];
 const PREP=['意匠図と構造図の版がそろっている','伏図','軸組図','部材リスト','配筋標準図（定着・継手の倍数を工事設定へ反映）'];
-const TABS=[['set','工事設定'],['mem','部材台帳'],['take','拾い出し'],['book','拾い書'],['sum','集計・検算'],['chk','漏れチェック']];
+const TABS=[['set','工事設定'],['mem','部材台帳'],['take','拾い出し'],['book','拾い書'],['sum','集計・検算'],['chk','漏れチェック'],['sub','提出用']];
 
 /* ========== 2. 式の計算（画面に出す式＝計算する式） ========== */
 const norm=s=>String(s??'').normalize('NFKC').replace(/[xX*✕✖]/g,'×').replace(/÷/g,'/').replace(/[−―ー‐–]/g,'-').replace(/[,\s]/g,'');
@@ -353,14 +358,14 @@ function issues(p,rows){
 const PFX='suuryou-hiroi:p:',BKEY='suuryou-hiroi:bench';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const DEF={fc:'Fc24',leanSpec:'捨てコン Fc18',rule:'A',minOpen:.5,minJoint:1,lap:40,anc:35,ancLow:10,hook:0,webx:30,gas:19,off:100,lossCon:0,lossForm:0,lossBar:4,tol:30};
-const newProj=name=>({v:1,id:uid(),name,area:'',by:'',verA:'',verS:'',memo:'',at:Date.now(),set:{...DEF},floors:['基礎','1F','2F','RF'],hts:{},mem:[],take:[],prep:{},chk:{}});
+const newProj=name=>({v:1,id:uid(),name,area:'',by:'',verA:'',verS:'',memo:'',at:Date.now(),set:{...DEF},floors:['基礎','1F','2F','RF'],hts:{},mem:[],take:[],prep:{},chk:{},sub:{}});
 // 読込ファイルや古い保存データの形をそろえる
 function fix(o){
   if(!o||typeof o!=='object'||!Array.isArray(o.mem)||!Array.isArray(o.take)||!Array.isArray(o.floors))return null;
   const p={...newProj('名称未設定'),...o,set:{...DEF,...(o.set||{})}};p.id=String(p.id);p.name=String(p.name);p.floors=[...new Set(o.floors.map(String))];if(!p.floors.length)p.floors=['1F'];
   p.mem=o.mem.filter(m=>m&&K[m.kind]&&!K[m.kind].free).map(m=>({...m,id:String(m.id)}));
   p.take=o.take.filter(t=>t&&K[t.kind]&&p.floors.includes(t.fl)&&(t.kind!=='free'||CAT[t.cat])).map(t=>({...t,id:String(t.id),ded:(Array.isArray(t.ded)?t.ded:[]).map(d=>({...d,id:d.id||uid()})),ext:(Array.isArray(t.ext)?t.ext:[]).map(d=>({...d,id:d.id||uid()}))}));
-  p.prep=p.prep||{};p.chk=p.chk||{};p.hts=p.hts||{};return p;
+  p.prep=p.prep||{};p.chk=p.chk||{};p.hts=p.hts||{};p.sub=p.sub&&typeof p.sub==='object'?p.sub:{};return p;
 }
 const load=id=>{try{return fix(JSON.parse(localStorage.getItem(PFX+id)))}catch{return null}};
 const list=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PFX)){const p=load(k.slice(PFX.length));if(p)a.push(p)}}}catch{}return a.sort((x,y)=>y.at-x.at)};
@@ -400,7 +405,7 @@ function render(){
   if(!P.floors.includes(fl))fl=P.floors[0];
   $('#bar').innerHTML=`<button class="btn" data-a="home">← 工事一覧</button><h1>${esc(P.name)}</h1><button class="btn" data-a="undo" ${hist.length?'':'disabled'}>元に戻す</button><button class="btn" data-a="export">工事データを保存</button><button class="btn" data-a="print">印刷・PDF</button><button class="btn pri" data-a="xlsx">Excelで出力</button>`;
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
-  $('#view').innerHTML={set:vSet,mem:OCR?.mode==='list'?vOcr:vMem,take:oTk()?vOcr:vTake,book:vBook,sum:vSum,chk:vChk}[tab]();
+  $('#view').innerHTML={set:vSet,mem:OCR?.mode==='list'?vOcr:vMem,take:oTk()?vOcr:vTake,book:vBook,sum:vSum,chk:vChk,sub:vSub}[tab]();
   refresh();fit();oSync();scrollTo(0,sx);
 }
 function vHome(){
@@ -483,7 +488,7 @@ function vDet(t,k,pre,head,g){
 function bookRows(rows,g){const a=rows.filter(r=>gl(r,g).length),z=r=>Math.abs(r.lines.reduce((s,l)=>l.cat===g?s+l.q:s,0));return bookSort==='order'?a:a.sort((x,y)=>z(y)-z(x))}
 function bookTable(rows,g,print){
   let n=0;const cat=g!=='form',all=rows.flatMap(r=>gl(r,g)),cols=cat?9:8;
-  return`<table class="lines"><thead><tr><th>No.</th><th>階</th><th>部位</th><th>符号</th><th>位置</th>${cat?'<th>区分</th>':''}<th>仕様</th><th>内訳</th><th>計算式（m）</th><th class="n">数量</th><th>備考</th><th>検算</th></tr></thead><tbody>${rows.map(r=>gl(r,g).map((l,i)=>`<tr><td class="n">${++n}</td><td>${esc(r.t.fl)}</td><td>${K[r.t.kind].free?'雑':K[r.t.kind].n}</td><td><b>${esc(title(r))}</b></td><td>${esc(r.t.pos)}</td>${cat?`<td>${CAT[l.cat][0]}</td>`:''}<td>${esc(l.spec)}</td><td>${esc(l.name)}</td><td class="e">${esc(l.ex)}</td><td class="n ${l.q<0?'neg':''}">${qc(l.cat,l.q)} ${CAT[l.cat][1]}</td><td class="small">${esc(l.note)}</td><td>${i?'':print?['','要再確認','✓'][ckG(r,g)]:`<input type="checkbox" data-ck="${esc(r.t.id)}" data-g="${g}" ${ckG(r,g)===2?'checked':''} aria-label="${GRP[g][0]}を検算済み"><span class="small wrn" data-ckn="${esc(r.t.id)}" data-g="${g}"></span>`}</td></tr>`).join('')).join('')}${GRP[g][1].filter(c=>all.some(l=>l.cat===c)).map(c=>`<tr class="sumr"><td colspan="${cols}"><b>${CAT[c][0]} 合計</b></td><td class="n"><b>${qc(c,all.reduce((s,l)=>l.cat===c?s+l.q:s,0))} ${CAT[c][1]}</b></td><td></td><td></td></tr>`).join('')}</tbody></table>`;
+  return`<table class="lines"><thead><tr><th>No.</th><th>階</th><th>部位</th><th>符号</th><th>位置</th>${cat?'<th>区分</th>':''}<th>仕様</th><th>内訳</th><th>計算式（m）</th><th class="n">数量</th><th>備考</th>${print===2?'':'<th>検算</th>'}</tr></thead><tbody>${rows.map(r=>gl(r,g).map((l,i)=>`<tr><td class="n">${++n}</td><td>${esc(r.t.fl)}</td><td>${K[r.t.kind].free?'雑':K[r.t.kind].n}</td><td><b>${esc(title(r))}</b></td><td>${esc(r.t.pos)}</td>${cat?`<td>${CAT[l.cat][0]}</td>`:''}<td>${esc(l.spec)}</td><td>${esc(l.name)}</td><td class="e">${esc(l.ex)}</td><td class="n ${l.q<0?'neg':''}">${qc(l.cat,l.q)} ${CAT[l.cat][1]}</td><td class="small">${esc(l.note)}</td>${print===2?'':'<td>'}${i||print===2?'':print?['','要再確認','✓'][ckG(r,g)]:`<input type="checkbox" data-ck="${esc(r.t.id)}" data-g="${g}" ${ckG(r,g)===2?'checked':''} aria-label="${GRP[g][0]}を検算済み"><span class="small wrn" data-ckn="${esc(r.t.id)}" data-g="${g}"></span>`}${print===2?'':'</td>'}</tr>`).join('')).join('')}${GRP[g][1].filter(c=>all.some(l=>l.cat===c)).map(c=>`<tr class="sumr"><td colspan="${cols}"><b>${CAT[c][0]} 合計</b></td><td class="n"><b>${qc(c,all.reduce((s,l)=>l.cat===c?s+l.q:s,0))} ${CAT[c][1]}</b></td><td></td>${print===2?'':'<td></td>'}</tr>`).join('')}</tbody></table>`;
 }
 function vBook(){
   const rows=calc(P),bad=rows.filter(r=>r.err.length).length,g=bookG,a=bookRows(rows,g),done=a.filter(r=>ckG(r,g)===2).length;
@@ -1146,6 +1151,137 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest?.('#ocrop')||e.
 document.addEventListener('pointermove',e=>{if(!oDrag||!$('#ocrop'))return;const p=oPt(e);OCR.rect={x:Math.min(p.x,oDrag.x),y:Math.min(p.y,oDrag.y),w:Math.abs(p.x-oDrag.x),h:Math.abs(p.y-oDrag.y)};oSync()});
 document.addEventListener('pointerup',()=>{if(!oDrag)return;oDrag=null;const r=OCR?.rect;if(r&&(r.w<.02||r.h<.01)){OCR.rect=null;oSync()}});
 
+/* ========== 6c. 提出用の書類（一般・福岡県・福岡市） ========== */
+// 細目の並びと名前は、国の「公共建築工事内訳書標準書式（建築工事編）令和7年12月改定」。県と市の欄は2026年12月に公開されていた参考様式
+const COKEY='suuryou-hiroi:co',COF=['co','addr','ttl','rep'];
+const K12=['直接工事費のうち材料費','直接工事費のうち労務費','現場管理費のうち法定福利費の事業主負担額','現場管理費のうち建退共制度の掛金','工事原価のうち安全衛生経費'];
+const SHI=['A 直接工事費','　うち材料費','　うち労務費','B 共通仮設費','C 現場管理費','　うち建退共制度の掛金','D 工事原価（A+B+C）','　うち法定福利費の事業主負担額','　うち安全衛生経費','E 一般管理費等','','F 工事価格（D+E）'];
+const SUBD={
+  cover:['表紙','工事名・会社名・計算の条件'],
+  k12:['入契法12条に基づく内訳書','県の参考様式。材料費や労務費などの金額を書く紙'],
+  su:['工事費内訳書','市の参考様式（建築工事）。工事全体の金額を書く紙'],
+  s12:['入札金額の内訳（入契法12条）','上の工事費内訳書を使わないときだけ付ける'],
+  chu:['中科目別内訳（躯体分）','科目ごとの金額のまとめ'],
+  det:['細目別内訳（躯体分）','数量の一覧。単価と金額の欄つき'],
+  calc:['数量計算書','1行ずつの計算式。数量の根拠になる'],
+  kk:['数量の協議書（契約書第18条の2）','契約のあと、県が示した数量に疑問があるときだけ使う']};
+const SUBT={
+  gen:{n:'一般',org:'',place:'工事場所',d:['cover','chu','det','calc'],off:[],
+    tip:'国の「公共建築工事内訳書標準書式」と同じ並びです。提出先に決まった様式があるときは、そちらを使ってください。',
+    links:[['国土交通省 内訳書標準書式','https://www.mlit.go.jp/gobuild/content/001472210.pdf']]},
+  ken:{n:'福岡県',org:'福岡県知事',place:'工事場所',d:['cover','k12','chu','det','calc','kk'],off:['kk'],
+    tip:'県の「入札時積算数量書活用方式」の工事では、工事費内訳書の様式は自由ですが、種目・科目・中科目・細目ごとの数量・単位・単価・金額と、会社名・住所・工事名が必要です。「入契法12条に基づく内訳書」は、令和8年11月以降に公告・指名される工事で必要です。金額の欄は、該当がなければ「―」、分けられなければ「算出不能」などと書き、空のままにしないでください。',
+    links:[['福岡県 入札・契約関係資料','https://www.pref.fukuoka.lg.jp/contents/kendo-nyusatsu.html'],['福岡県 入札時積算数量書活用方式','https://www.pref.fukuoka.lg.jp/contents/kensoumu-sekisansuuryoukatuyouhousiki.html']]},
+  shi:{n:'福岡市',org:'福岡市長',place:'履行場所',d:['cover','su','s12','chu','det','calc'],off:['cover','s12'],
+    tip:'市の案内では、予定価格3億円以上は細目の数量・単価・金額まで、1,000万円以上3億円未満は内訳を集計した項目ごとの金額まで必要です。様式は参考なので、必要な項目があれば別の形でも出せます。該当がない経費は、空欄にせず「―」と書いてください。',
+    links:[['福岡市 各種様式（工事用）','https://www.city.fukuoka.lg.jp/zaisei/keiyaku_kanri/keiyaku_hp/download-kouji.html'],['福岡市 工事費内訳書への記載事項の追加','https://www.city.fukuoka.lg.jp/zaisei/keiyaku_kanri/keiyaku_hp/information-2026-0713-0000-02.html']]}};
+const subTo=()=>SUBT[P.sub.to]?P.sub.to:'gen';
+const subOn=k=>{const t=subTo(),v=P.sub.d?.[t+'_'+k];return v==null?!SUBT[t].off.includes(k):!!v};
+const subOrg=()=>P.sub['org_'+subTo()]??SUBT[subTo()].org;
+const subDocs=()=>SUBT[subTo()].d.filter(subOn);
+
+// 細目別内訳の行。数量は内訳書の丸め（小数第1位、100以上は整数）。丸めて0になる少ない数量だけ小数第2位で出す
+// 「基礎型枠」は標準書式にならい、普通合板型枠の基礎部として書く
+function subRows(p,rows){
+  const s=p.sub,sum=new Map(),add=(k,q)=>sum.set(k,(sum.get(k)||0)+q),low=r=>['foot','fg','mat'].includes(r.t.kind)||/基礎/.test(r.t.fl);
+  for(const r of rows)for(const l of r.lines)add([l.cat,l.spec===FORMS[3]?FORMS[0]:l.spec,['con','form'].includes(l.cat)?(l.spec===FORMS[3]||low(r)?'基礎部':/^B\d/i.test(norm(r.t.fl))?'地下軸部':'軸部'):''].join('|'),l.q);
+  const get=c=>[...sum].map(([k,q])=>[...k.split('|'),q]).filter(a=>a[0]===c&&Math.abs(a[3])>1e-9),qt=(c,v)=>{const b=bill(c,v),n=c==='bar'?v/1000:v;return b.v?{v:b.v,d:c==='joint'&&Number.isInteger(b.v)?0:b.d}:{v:Math.round(n*100)/100,d:2}};
+  const row=(n,e,c,v,note='')=>({n,e:e.filter(Boolean).join('、'),...qt(c,v),u:c==='bar'?'t':c==='joint'?'か所':CAT[c][1],note}),one=(n,e,note='')=>({n,e,v:1,d:0,u:'式',note});
+  const slump=norm(s.slump)?`スランプ${norm(s.slump).replace(/cm$/i,'')}cm`:'',out=[],pt=['基礎部','地下軸部','軸部'],bd=(a,b)=>pt.indexOf(a[2])-pt.indexOf(b[2])||a[1].localeCompare(b[1],'ja',{numeric:true});
+  const gv=get('grav'),ln=get('lean');
+  if(gv.length||ln.length)out.push({no:'3',n:'地業',sub:'(1) 地業',r:[...gv.map(a=>row('砂利地業',[a[1],'材工共'],'grav',a[3])),...ln.map(a=>row('捨コンクリート地業',[a[1].replace(/^捨て?コン(クリート)?\s*/,''),'材工共'],'lean',a[3]))]});
+  const br=get('bar').sort((a,b)=>a[1].localeCompare(b[1],'ja',{numeric:true})),bt=br.reduce((x,a)=>x+a[3],0);
+  if(br.length)out.push({no:'4',n:'鉄筋',sub:'(1) 躯体',r:[...br.map(a=>row('異形鉄筋',[+a[1].slice(1)<=16?s.sdS:s.sdL,a[1]],'bar',a[3]*(1+lossOf(p,'bar')/100),'所要数量')),one('鉄筋スクラップ控除','','控除（マイナス）'),row('鉄筋加工組立',['RC造','形状等共'],'bar',bt,'設計数量'),...get('joint').map(a=>row('ガス圧接',[a[1]],'joint',a[3])),row('鉄筋運搬',['加工場～現場'],'bar',bt,'設計数量')]});
+  const cn=get('con').sort(bd);
+  if(cn.length)out.push({no:'5',n:'コンクリート',sub:'(1) 躯体',r:[...cn.map(a=>row('普通コンクリート',[a[1],slump,a[2]],'con',a[3])),one('コンクリート打設手間',''),one('ポンプ圧送',''),one('構造体強度補正','')]});
+  const fm=get('form').sort(bd);
+  if(fm.length)out.push({no:'6',n:'型枠',sub:'(1) 躯体',r:[...fm.map(a=>row(a[1]===FORMS[1]?'打放し合板型枠':'普通合板型枠',[a[1]===FORMS[2]?'曲面・斜め':'',a[2]],'form',a[3])),row('型枠運搬',[],'form',fm.reduce((x,a)=>x+a[3],0))]});
+  return out;
+}
+const qn=r=>r.v.toLocaleString('ja-JP',{minimumFractionDigits:r.d,maximumFractionDigits:r.d});
+const subCond=()=>{const s=P.set;return[['数量の基準',STD+(offStd(s).length?`。ただし次は異なる：${offStd(s).join('、')}`:'')],['図面',[P.verA&&`意匠図 ${P.verA}`,P.verS&&`構造図 ${P.verS}`].filter(Boolean).join('、')||'―'],['対象の範囲','躯体（コンクリート・型枠・鉄筋・砕石・捨てコンクリート）'],['定着・継手',`定着 ${s.anc}d、スラブ下端筋の定着 ${s.ancLow}d、重ね継手 ${s.lap}d、${+s.gas<900?`D${s.gas}以上はガス圧接`:'すべて重ね継手'}`],['鉄筋の所要数量',`設計数量の${s.lossBar}%増し`]]};
+
+// 印刷する紙
+function subHtml(){
+  const s=P.sub,T=SUBT[subTo()],rows=calc(P),sec=subRows(P,rows),x=k=>esc(s[k]||''),org=esc(subOrg()),date=x('date')||'令和　　年　　月　　日';
+  const info=`<table class="f"><tr><th>工事名</th><td>${esc(P.name)}</td></tr><tr><th>${T.place}</th><td>${x('place')}</td></tr></table>`;
+  const who=`<div class="who"><div>${subTo()==='shi'?'所在地':'住所'}　${x('addr')}</div><div>商号又は名称　${x('co')}</div><div>${subTo()==='shi'?`代表者役職名　${x('ttl')}</div><div>代表者氏名　${x('rep')}`:`代表者　${x('ttl')}　${x('rep')}`}</div></div>`;
+  const k12=(t,no,nm)=>`${no?`<p>${no}</p>`:''}<h1>${t}</h1><table class="f"><tr><th>${nm}</th><td>${x('co')}</td></tr></table>${info}<p class="r">（円：税抜）</p><table class="big"><thead><tr><th>内訳</th><th style="width:45mm">金額</th></tr></thead>${K12.map(l=>`<tr><td>${l}</td><td></td></tr>`).join('')}</table>`;
+  const D={
+    cover:()=>`<p class="r">${date}</p>${org?`<p class="to">${org}　殿</p>`:''}<h1 class="ttl">数 量 計 算 書</h1><p class="c">（躯体工事）</p>${info}${who}<h3>計算の条件</h3><table class="f">${subCond().map(a=>`<tr><th>${a[0]}</th><td>${esc(a[1])}</td></tr>`).join('')}</table>`,
+    k12:()=>k12('入契法12条に基づく内訳書','別紙１（参考様式）','氏名又は名称'),
+    s12:()=>k12('入札契約適正化法第12条に基づく入札金額の内訳','','商号又は名称'),
+    su:()=>`<h1>工事費内訳書</h1>${who}${info}<p class="r">（円）</p><table class="big"><thead><tr><th>種目　科目　中科目</th><th>単位</th><th>数量</th><th style="width:22mm">単価</th><th style="width:34mm">金額</th><th style="width:28mm">摘要</th></tr></thead>${SHI.map(l=>`<tr><td>${l||'&nbsp;'}</td><td class="c">${l?'式':''}</td><td class="c">${l?'1':''}</td><td></td><td></td><td></td></tr>`).join('')}</table><p>・工事価格と入札金額は同額となります。見積もった契約金額の110分の100に相当する金額を記載してください。</p>`,
+    chu:()=>`<h2>中科目別内訳（躯体分）</h2><p>${esc(P.name)}</p><table class="big"><thead><tr><th>科目名称</th><th>中科目名称</th><th>数量</th><th>単位</th><th style="width:40mm">金額</th><th style="width:28mm">備考</th></tr></thead>${sec.map(a=>`<tr><td>${a.no}．${a.n}</td><td>${a.sub}</td><td class="n">1</td><td class="c">式</td><td></td><td></td></tr><tr><td class="c">計</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>`,
+    det:()=>`<h2>細目別内訳（躯体分）</h2><p>${esc(P.name)}</p><table class="dt"><thead><tr><th>名称</th><th>摘要</th><th>数量</th><th>単位</th><th style="width:20mm">単価</th><th style="width:28mm">金額</th><th style="width:26mm">備考</th></tr></thead>${sec.map(a=>`<tbody><tr><td><b>${a.no}．${a.n}</b></td>${'<td></td>'.repeat(6)}</tr><tr><td>${a.sub}</td>${'<td></td>'.repeat(6)}</tr>${a.r.map(r=>`<tr><td>　${esc(r.n)}</td><td>${esc(r.e)}</td><td class="n">${qn(r)}</td><td class="c">${r.u}</td><td></td><td></td><td>${esc(r.note)}</td></tr>`).join('')}<tr><td class="c">計</td>${'<td></td>'.repeat(6)}</tr></tbody>`).join('')}</table>`,
+    calc:()=>Object.keys(GRP).map(g=>{const a=rows.filter(r=>gl(r,g).length);return a.length?`<div class="cs"><h2>数量計算書（${GRP[g][0]}）</h2><p>${esc(P.name)}</p>${bookTable(a,g,2)}</div>`:''}).join(''),
+    kk:()=>`<p>（別添２）</p><h1 style="font-size:13pt">工事請負契約書第１８条の２第１項に関する協議書</h1><table class="kk"><tr><th colspan="2">工事名</th><td colspan="4">${esc(P.name)}</td></tr><tr><th colspan="2">受注者</th><td colspan="4">${x('co')}</td></tr><tr><th colspan="2">工期</th><td colspan="4">${x('term')}</td></tr><tr><th rowspan="4" class="v">①<br>受注者発議事項</th><td colspan="5" style="height:58mm">（記入欄）</td></tr><tr><td colspan="5">上記のとおり、入札時積算数量書の積算数量に疑義が生じましたので、確認を求めます。</td></tr><tr><th colspan="2">当該部分着手（予定）日</th><td></td><th>当該部分完了予定日</th><td style="width:34mm"></td></tr><tr><th colspan="2">発議日</th><td style="width:34mm"></td><th>現場代理人</th><td></td></tr><tr><th rowspan="2" class="v">②<br>発注者確認</th><td colspan="5" style="height:58mm">（記入欄）</td></tr><tr><td colspan="3" style="height:20mm">上記のとおり、確認しました。<p class="r">年　　月　　日</p></td><td style="vertical-align:top">設計担当者</td><td style="vertical-align:top">設計担当係長</td></tr></table><p>※　添付資料：図面、拾い書、「公共建築（設備）工事数量積算基準」の抜粋</p>`};
+  return subDocs().map(k=>`<section class="sp${k==='calc'?' ls':''}">${D[k]()}</section>`).join('');
+}
+const SUBCSS=`@page{size:A4 portrait;margin:15mm 14mm 16mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt}}@page ls{size:A4 landscape;margin:12mm 12mm 15mm;@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt}}`;
+
+// 出す前に直すところ
+function subChk(){
+  const rows=calc(P),s=P.sub,on=subDocs(),a=[],bad=rows.filter(r=>r.err.length).length,sec=subRows(P,rows),nk=rows.filter(r=>!r.err.length&&ckState(r)!==2).length,is=issues(P,rows).length;
+  if(!rows.length)a.push([1,'拾い出しがまだありません']);
+  if(bad)a.push([1,`入力が足りない行が${bad}行あり、数量に入っていません`,'sum']);
+  const m=[['place',SUBT[subTo()].place],['co','会社名'],['addr','住所'],['rep','代表者の氏名']].filter(([k])=>!norm(s[k])).map(x=>x[1]);if(m.length)a.push([1,`${m.join('・')}が空です`]);
+  if(on.includes('det')){const d=sec.find(x=>x.n==='鉄筋')?.r.filter(r=>r.n==='異形鉄筋')||[],z=f=>d.some(r=>f(+/D(\d+)/.exec(r.e)[1]));
+    if(z(v=>v<=16)&&!norm(s.sdS)||z(v=>v>16)&&!norm(s.sdL))a.push([1,'鉄筋の規格（SD295など）が空です。構造図を見て入れてください']);
+    if(sec.some(x=>x.n==='コンクリート')&&!norm(s.slump))a.push([1,'コンクリートのスランプが空です。構造図を見て入れてください'])}
+  if(+P.set.anc===DEF.anc&&+P.set.lap===DEF.lap)a.push([0,`定着${DEF.anc}d・継手${DEF.lap}dは最初の仮の値と同じです。構造図の値か確かめてください`,'set']);
+  if(nk)a.push([0,`検算の印がない部材が${nk}件あります`,'book']);
+  if(is)a.push([0,`「集計・検算」に、確認が必要なところが${is}件あります`,'sum']);
+  if(on.some(k=>['k12','s12','su','chu','det'].includes(k)))a.push([0,'単価と金額は空で出ます。Excelで出すと、単価を入れれば細目の金額を計算します']);
+  if(on.includes('det'))a.push([0,'仮設・土工・仕上げ・設備などは入っていません。工事全体の内訳書は別に必要です']);
+  return a;
+}
+function vSub(){
+  if(!P.sub.co){try{const c=JSON.parse(lsk(COKEY)||'{}');for(const k of COF)if(c[k]&&P.sub[k]==null)P.sub[k]=String(c[k])}catch{}}
+  const s=P.sub,to=subTo(),T=SUBT[to],F=(l,k,ph='',v=s[k])=>`<label class="f">${l}${inp('sub|'+k,v,'',`placeholder="${esc(ph)}" data-sub`)}</label>`;
+  return`<section class="panel"><div class="ph"><h3>1. 提出先を選ぶ</h3></div><div class="pb stack"><div class="row">${Object.entries(SUBT).map(([k,t])=>`<button class="btn${k===to?' pri':''}" data-a="sto" data-v="${k}" aria-pressed="${k===to}">${t.n}</button>`).join('')}</div><p class="small">${T.tip}</p><p class="small muted">様式は2026年12月に確認したものです。出す前に、公告の書類と最新の様式を見てください：${T.links.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('　')}</p></div></section>
+  <section class="panel"><div class="ph"><h3>2. 書類に書くことを入れる</h3></div><div class="pb grid">${F('宛名（「殿」は自動で付きます）','org_'+to,'例：○○市長',subOrg())}${F('提出日','date','例：令和8年12月15日')}${F(T.place,'place','例：福岡市○○区○○')}${F('会社名（商号又は名称）','co')}${F('住所','addr')}${F('代表者の役職','ttl','例：代表取締役')}${F('代表者の氏名','rep')}${F('鉄筋の規格：D16以下','sdS','例：SD295')}${F('鉄筋の規格：D19以上','sdL','例：SD345')}${F('コンクリートのスランプ（cm）','slump','例：18')}${subOn('kk')&&to==='ken'?F('工期（協議書に使います）','term'):''}</div></section>
+  <section class="panel"><div class="ph"><h3>3. 出す書類を選ぶ</h3></div><div class="pb stack" style="gap:10px">${T.d.map(k=>`<label class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" data-sd="${k}" ${subOn(k)?'checked':''}><span><b>${SUBD[k][0]}</b><br><span class="small muted">${SUBD[k][1]}</span></span></label>`).join('')}</div></section>
+  <section class="panel"><div class="ph"><h3>4. 確かめて出す</h3></div><div class="pb stack"><div id="subchk">${subChkHtml()}</div><div class="row"><button class="btn pri" data-a="sprint">提出用に印刷・PDF</button><button class="btn" data-a="sxlsx">提出用のExcel</button></div><p class="small muted">PDFにするときは、印刷画面の「送信先」で「PDFに保存」を選びます。比率チェック・漏れチェック・検算の欄は、提出用には出ません。</p></div></section>`;
+}
+const subChkHtml=()=>{const a=subChk(),li=([,t,g])=>`<li>${esc(t)}${g?` <button class="btn sm" data-a="tab" data-v="${g}">${TABS.find(x=>x[0]===g)[1]}を開く</button>`:''}</li>`,b=a.filter(x=>x[0]),c=a.filter(x=>!x[0]);return(b.length?`<p class="neg"><b>出す前に直すところ ${b.length}件</b></p><ul class="iss">${b.map(li).join('')}</ul>`:'<p class="okk"><b>書くことの空きはありません</b></p>')+(c.length?`<p style="margin-top:10px"><b>知っておくこと</b></p><ul class="iss">${c.map(li).join('')}</ul>`:'')};
+document.addEventListener('input',e=>{if(tab==='sub'&&P&&'sub' in e.target.dataset){const d=$('#subchk');if(d)d.innerHTML=subChkHtml()}});
+document.addEventListener('change',e=>{const k=e.target.dataset?.sd;if(k&&P){const y=e.target.checked;mut(()=>{(P.sub.d??={})[subTo()+'_'+k]=y})}});
+async function subGo(){
+  if(!subDocs().length){toast('出す書類を1つ以上選んでください');return false}
+  try{localStorage.setItem(COKEY,JSON.stringify(Object.fromEntries(COF.map(k=>[k,P.sub[k]||'']))))}catch{}
+  const b=subChk().filter(x=>x[0]);return!b.length||!!await ask(`<h2>まだ直すところがあります</h2><ul class="iss">${b.map(x=>`<li>${esc(x[1])}</li>`).join('')}</ul><p>下書きとして出しますか？</p>`,'下書きとして出す');
+}
+const subName=()=>`提出用_${SUBT[subTo()].n}_${P.name}`;
+function subPaper(){const p=$('#paper'),st=document.createElement('style');p.className='sub';p.innerHTML=subHtml();st.textContent=SUBCSS;document.head.append(st);return()=>{st.remove();p.className='';p.innerHTML=''}}
+Object.assign(ACT,{
+  sto(b){mut(()=>{P.sub.to=b.dataset.v})},
+  async sprint(){if(!await subGo())return;const end=subPaper(),old=document.title;document.title=dlName(subName());window.print();document.title=old;end()},
+  async sxlsx(){if(await subGo())dl(subXlsx(),`${subName()}_${stamp()}.xlsx`)}
+});
+
+// 提出用のExcel。細目の単価を入れると、金額と中科目の計まで計算する
+function subXlsx(){
+  const s=P.sub,T=SUBT[subTo()],rows=calc(P),sec=subRows(P,rows),on=subDocs(),names=[],xs=[],hd=a=>a.map(v=>({v,s:1})),b=v=>({v,s:4}),e={v:' ',s:4},f=x=>({f:x,v:'',s:5});
+  const put=(n,r,w,h,land=false)=>{names.push(n);xs.push(sheet(r,w,h,land))},tt=v=>[{v,s:3}],pl=(...a)=>a.map(v=>({v,s:0})),head=[pl('工事名',P.name),pl(T.place,s.place||'')],who=[pl('住所',s.addr||''),pl('商号又は名称',s.co||''),pl('代表者',`${s.ttl||''}　${s.rep||''}`)];
+  const at={}; // 細目別内訳の「計」の行
+  const det=[tt('細目別内訳（躯体分）'),...head,hd(['名称','摘要','数量','単位','単価','金額','備考'])];
+  for(const a of sec){det.push([b(`${a.no}．${a.n}`),e,e,e,e,e,e],[b(a.sub),e,e,e,e,e,e]);const i=det.length+1;
+    for(const r of a.r){const n=det.length+1;det.push([b('　'+r.n),b(r.e||' '),{v:r.v,s:r.d===2?2:r.d?6:5},b(r.u),null,f(`IF(E${n}="","",ROUND(C${n}*E${n},0))`),b(r.note||' ')]);det.at(-1)[4]={v:'',s:5,keep:1}}
+    at[a.n]=det.length+1;det.push([b('計'),e,e,e,e,f(`IF(COUNT(F${i}:F${det.length})=0,"",SUM(F${i}:F${det.length}))`),e])}
+  const amt={v:'',s:5,keep:1};
+  for(const k of on){
+    if(k==='cover')put('表紙',[tt('数量計算書（躯体工事）'),pl(s.date||''),pl(subOrg()?subOrg()+'　殿':''),...head,...who,[],...subCond().map(a=>[b(a[0]),b(a[1])])],[22,80],0);
+    if(k==='k12'||k==='s12')put('入契法12条の内訳',[tt(k==='k12'?'入契法12条に基づく内訳書':'入札契約適正化法第12条に基づく入札金額の内訳'),pl(k==='k12'?'氏名又は名称':'商号又は名称',s.co||''),...head,hd(['内訳','金額（円：税抜）']),...K12.map(l=>[b(l),amt])],[46,40],4);
+    if(k==='su'){const h=8,R=i=>h+i+1;put('工事費内訳書',[tt('工事費内訳書'),...who,...head,[],hd(['種目　科目　中科目','単位','数量','単価','金額（円）','摘要']),...SHI.map((l,i)=>l?[b(l),b('式'),{v:1,s:5},amt,i===6?f(`IF(COUNT(E${R(0)},E${R(3)},E${R(4)})=0,"",SUM(E${R(0)},E${R(3)},E${R(4)}))`):i===11?f(`IF(COUNT(E${R(6)},E${R(9)})=0,"",SUM(E${R(6)},E${R(9)}))`):amt,amt]:[e,e,e,e,e,e])],[36,16,8,14,20,24],h-1)}
+    if(k==='chu')put('中科目別内訳',[tt('中科目別内訳（躯体分）'),...head,hd(['科目名称','中科目名称','数量','単位','金額','備考']),...sec.flatMap(a=>{const c=on.includes('det')?f(`IF(細目別内訳!F${at[a.n]}="","",細目別内訳!F${at[a.n]})`):amt;return[[b(`${a.no}．${a.n}`),b(a.sub),{v:1,s:5},b('式'),c,e],[b('計'),e,e,e,c,e]]})],[22,40,8,8,20,20],3);
+    if(k==='det')put('細目別内訳',det,[26,36,12,8,14,18,18],3);
+    if(k==='calc')for(const g of Object.keys(GRP)){const bk=[['No.','階','部位','符号','位置','区分','仕様','内訳','計算式（m）','数量','単位','備考']];for(const r of rows)for(const l of gl(r,g))bk.push([{v:bk.length,s:0},r.t.fl,K[r.t.kind].free?'雑':K[r.t.kind].n,title(r),r.t.pos||'',CAT[l.cat][0],l.spec,l.name,l.ex,{f:`ROUND(${l.x},2)`,v:l.q},CAT[l.cat][1],l.note]);
+      if(bk.length>1){const n=bk.length;for(const c of GRP[g][1]){const q=rows.reduce((z,r)=>z+r.lines.reduce((y,l)=>l.cat===c?y+l.q:y,0),0);if(bk.some(r=>r[5]===CAT[c][0]))bk.push([{v:'',s:0},'','','','',{v:CAT[c][0],s:1},{v:'合計',s:1},'','',{f:`SUMIF(F2:F${n},"${CAT[c][0]}",J2:J${n})`,v:+q.toFixed(2)},CAT[c][1]])}put('数量計算書_'+GRP[g][0],bk,[6,7,16,10,14,15,14,22,60,12,6,24],0,true)}}
+    if(k==='kk')put('協議書',[tt('工事請負契約書第18条の2第1項に関する協議書'),[b('工事名'),b(P.name)],[b('受注者'),b(s.co||' ')],[b('工期'),b(s.term||' ')],hd(['① 受注者発議事項','']),[b('疑義のある項目と数量'),e],[b('当該部分着手（予定）日'),e],[b('当該部分完了予定日'),e],[b('発議日'),e],[b('現場代理人'),e],hd(['② 発注者確認','']),[b('記入欄'),e]],[30,80],0)}
+  return xbook(names,xs);
+}
+
 /* ========== 7. Excel出力（数式つき。外部ライブラリなし） ========== */
 const colN=i=>{let s='';for(i++;i;i=Math.floor((i-1)/26))s=String.fromCharCode(65+(i-1)%26)+s;return s};
 const xe=s=>esc(String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')).replace(/&#39;/g,"'");
@@ -1162,6 +1298,7 @@ function zip(files){
 // セル: 文字列 / 数値 / {f:数式,v:値} / {s:スタイル,…}。スタイル 1=見出し 2=小数2桁 3=表題 4=折返し
 function sheet(rows,widths,head,land=true){
   const c=(v,i,r)=>{if(v==null||v==='')return'';const o=typeof v==='object'?v:{v},ref=colN(i)+(r+1),st=o.s??(r===head?1:typeof o.v==='number'?2:4);
+    if(o.keep)return`<c r="${ref}" s="${st}"/>`;if(o.f&&o.v==='')return`<c r="${ref}" s="${st}" t="str"><f>${xe(o.f)}</f><v></v></c>`;
     return o.f?`<c r="${ref}" s="${st}"><f>${xe(o.f)}</f><v>${o.v}</v></c>`:typeof o.v==='number'?`<c r="${ref}" s="${st}"><v>${o.v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xe(o.v)}</t></is></c>`};
   return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="${head+1}" topLeftCell="A${head+2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>c(v,j,i)).join('')}</row>`).join('')}</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
 }
@@ -1181,17 +1318,17 @@ function makeXlsx(p){
   const tx=(m,f)=>{const v=m[f.k];return f.y==='nd'?(v?.dia?`${v.n||'?'}-${v.dia}`:''):f.y==='dp'?(v?.dia?`${v.dia}@${v.p||'?'}`:''):f.y==='se'?(v||f.o[0]):v||''};
   const mb=[['部位','符号','断面・配筋（mm）','コンクリート','型枠']];for(const[kd,k]of Object.entries(K))for(const m of p.mem.filter(x=>x.kind===kd))mb.push([k.n,m.code||'',k.m.map(f=>[f.l,tx(m,f)]).filter(a=>a[1]).map(a=>a.join(' ')).join(' / '),m.fc||p.set.fc,m.ft||(['foot','fg','mat'].includes(kd)?FORMS[3]:FORMS[0])]);
   const cb=[['確認項目','状態','メモ'],...PREP.map((l,i)=>[l,{ok:'確認した',na:'該当なし'}[p.prep['c'+i]?.s]||'未確認',p.prep['c'+i]?.m||'']),...CHECK.map((l,i)=>[l,{ok:'拾った',na:'該当なし'}[p.chk['c'+i]?.s]||'未確認',p.chk['c'+i]?.m||''])];
-  const names=['集計',...gk.map(g=>GRP[g][0]),'部材台帳','漏れチェック'],X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',ns='http://schemas.openxmlformats.org/',ox=ns+'officeDocument/2006/relationships',ss=ns+'spreadsheetml/2006/main',ctp='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return xbook(['集計',...gk.map(g=>GRP[g][0]),'部材台帳','漏れチェック'],[sheet(sm,[18,18,...p.floors.map(()=>12),13,10,13,7,14,12],H),...gk.map(g=>sheet(bks[g],[6,7,16,10,14,15,14,22,60,12,6,24,10],0)),sheet(mb,[18,10,90,14,16],0),sheet(cb,[52,12,40],0,false)]);
+}
+function xbook(names,xs){
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',ns='http://schemas.openxmlformats.org/',ox=ns+'officeDocument/2006/relationships',ss=ns+'spreadsheetml/2006/main',ctp='application/vnd.openxmlformats-officedocument.spreadsheetml.';
   return zip([
    ['[Content_Types].xml',`${X}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ctp}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${ctp}styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${ctp}worksheet+xml"/>`).join('')}</Types>`],
    ['_rels/.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ox}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
    ['xl/workbook.xml',`${X}<workbook xmlns="${ss}" xmlns:r="${ox}"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
-   ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${ox}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId9" Type="${ox}/styles" Target="styles.xml"/></Relationships>`],
-   ['xl/styles.xml',`${X}<styleSheet xmlns="${ss}"><fonts count="3"><font><sz val="10"/><name val="BIZ UDPゴシック"/></font><font><b/><sz val="10"/><name val="BIZ UDPゴシック"/></font><font><b/><sz val="14"/><name val="BIZ UDPゴシック"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF6E9E3"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="5"><xf xfId="0"/><xf fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="4" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf fontId="2" xfId="0" applyFont="1"/><xf borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs></styleSheet>`],
-   ['xl/worksheets/sheet1.xml',sheet(sm,[18,18,...p.floors.map(()=>12),13,10,13,7,14,12],H)],
-   ...gk.map((g,i)=>[`xl/worksheets/sheet${i+2}.xml`,sheet(bks[g],[6,7,16,10,14,15,14,22,60,12,6,24,10],0)]),
-   ['xl/worksheets/sheet5.xml',sheet(mb,[18,10,90,14,16],0)],
-   ['xl/worksheets/sheet6.xml',sheet(cb,[52,12,40],0,false)]]);
+   ['xl/_rels/workbook.xml.rels',`${X}<Relationships xmlns="${ns}package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${ox}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId99" Type="${ox}/styles" Target="styles.xml"/></Relationships>`],
+   ['xl/styles.xml',`${X}<styleSheet xmlns="${ss}"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts><fonts count="3"><font><sz val="10"/><name val="BIZ UDPゴシック"/></font><font><b/><sz val="10"/><name val="BIZ UDPゴシック"/></font><font><b/><sz val="14"/><name val="BIZ UDPゴシック"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF6E9E3"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="7"><xf xfId="0"/><xf fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="4" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf fontId="2" xfId="0" applyFont="1"/><xf borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="3" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="164" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/></cellXfs></styleSheet>`],
+   ...xs.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x])]);
 }
 
 /* ========== 8. 記入例 ========== */
